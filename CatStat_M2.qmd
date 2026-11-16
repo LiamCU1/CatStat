@@ -1,0 +1,133 @@
+---
+title: "CatStat Module 2"
+author: "Liam CU"
+format: html
+---
+
+## Setup
+
+I rewrote my data preparation / data wrangling code to be a bit more straightforward. I'll use that new script to set things up.
+
+```{r}
+source("0_bf_data_setup_v2.R")
+```
+
+## Topic 4: GLMs and Logistic Regression
+
+My goal for this module is to use Generalized Linear Models to test some hypotheses regarding patterns in the data. My starting hypothesis will be that the distributions in the data only reflect which researchers have added cases to the database. I'll refer to this as the "contribution hypothesis." Ideally, I'll be able to reject the contribution hypothesis for 1 or 2 patterns.
+
+One bit of trouble - I didn't succeed at visualizing the "item-response" tables that the MRCV package prepares for the relationship between two multiple-response variables. So there's no easy way right now to get a visual sense of patterns in that data. How can I solve that?
+
+\[Visualize IR tables?\]
+
+\[Hypotheses\]
+
+\[Limitations of logistic regression - which hypotheses can I test?\]
+
+### What I did
+
+When you use the `MI.test()` function (from the MRCV package) on 2 MRCVs, the function returns p-values for each pair-wise relationship between items. That can show us where the significant relationships (for this data set) are. That can give us a starting point for deciding which field-relationships we want to use models to explore.
+
+In the following code, `bf_test_all_independence()` returns a data frame with adjusted p-values for the relationships between each multiple-choice field (including the single-response categorical variables). `find_all_mrcv_item_inds()` returns a data frame with adjusted p-values for the relationships between each item of the multiple-response fields. For these p-values, the null hypothesis is independence (as between contingency table rows and columns).
+
+```{r}
+
+fields.remove <- c(fields.other, "contributor.role") # we don't want to test the id cols and such. Also removing contributor.role because it's not useful to test  
+
+fields.test <- fields.choice[!fields.choice %in% fields.remove]  
+
+source("4_explore_independence.R")  
+ind.results <- bf_test_all_independence(bf.choice, fields.test)
+
+bf.item.inds <- find_all_mrcv_item_inds(bf.choice, fields.multi, fields.single)
+```
+
+Using the Holm adjustment on the p-values, we find 11 statistically significant relationships between variables. We can supplement our view of those relationships by looking at the significant relationships between items from the MI.tests.
+
+| Variable | Variable | Thoughts |
+|-----------|-----------|---------------------------------------------------|
+| Region | Scale | In the MRCV test results, the only significant "scale" item is Global. I'd guess the relationship is between the "None" or "international waters" value for region and the global scale. Doesn't seem worth looking into |
+| Region | Ecosystem | The significant items for "eco" in the MRCV test are urban, arid, water bodies, small scale agriculture, grasslands, deep sea, and polar. Deep sea and Polar cases are especially rare in the data, so we can disregard them here. But there does seem to be some kind of relationship between region and ecosystem. Maybe a loglinear test would be interesting here? |
+| SDGs | Ecosystem | The significant cells in the MRCV test are SDG 14 (Life below water) / Urban ecosystems and SDG 15 (life on land) / coastal ecosystems. That seems pretty straightforward, not worth exploring further. |
+| SDGs | Participants | In the MRCV test, the only significant cells are for Artist participants: for SDG 5 (gender equality) and SDG 15 (life on land). Looking at the item response table, I see that there are only 9 cases that ticked SDG 5, so we can likely disregard that one. But I do see that there are surprisingly few artists on our SDG 15 cases. That might be interesting. |
+| Ecosystem | Scale | Deep sea / international and polar / global. If we disregard the low-proportion ecosystems, there's nothing here. |
+| Ecossytem | Outputs | Mountains / maps: more than I'd expect. Water bodies / reports: more than I'd expect. Deep sea / radio (double low-proportion): disregard. Polar / collage: disregard (but more than I'd expect). |
+| Ecosystem | IPBES type | Urban / exploratory (less than independence) and Urban / target seeking (more than independence). Now that's clean and worth looking deeper at. |
+| Scale | Outputs | There are 5 cases that used radio / podcasts and very few of them are international scale. Sure. Disregard. |
+| Methods | Outputs | It's pretty obvious that there would be a relationship here. It's what you'd expect to see: modelling/mapping cases produce maps and quantitative variables, art-based cases produce drawings, workshops produce reports, models produce quantitative analyses. Gaming cases produce collages, but there aren't enough cases to look closer. Don't think this is worth making a hypothesis about. Does seem to verify that my tests are working right, though. |
+| Methods | Participants | Decision makers and civil society reps seem to go to workshops. Business leaders and civil society reps in our data aren't involved unless there's a workshop. There are no workshops with no participants. Artists seem not to get involved if there aren't arts-based methods (although there are quite a few art-based cases without artists). Some of the stuff about workshops is interesting |
+| Outputs | Participants | Projects producing quantitative changes in key variables seem to involve a lot of farmers/foresters/fishers but not very many political leaders. Maybe interesting. |
+
+**Starting hypotheses**
+
+(Still trying to understand how to formulate hypotheses with nominal explanatory variables)
+
+- The number of methods applied will increase as the scale level increases.
+
+- The number of ecosystems explored will increase as the scale level increases.
+
+- Urban cases will be less likely to fall under "exploration" and more likely to fall under "target seeking" than other cases
+
+- Region -\> ecosystems
+
+- IPBES type -\> methods
+
+- For arts-based cases, the additional methods will depend on who the additional participants are.
+
+- For workshops, participants will depend on IPBES type.
+
+### Visualizations
+
+Plotting the significant relationships between variables using `geom_tile()` . This plot displays the p-values, not the effect strength.
+
+```{r}
+
+
+p.threshold = 0.05
+
+ind.results |> ggplot(aes(x = var1, y = var2, fill = p.adjusted)) + 
+  geom_tile(color = "white") + 
+  scale_x_discrete(limits = fields.test, drop = FALSE) + 
+  geom_text(data = \(dat) filter(dat, p.adjusted < p.threshold), 
+            aes(label = format.pval(p.adjusted, digits = 2, eps = .001)), 
+            color = "white", size = 3) + 
+  scale_y_discrete(limits = rev(fields.test), drop = FALSE) + 
+  scale_fill_viridis_c(name = "adjusted p-value", limits = c(0,p.threshold), 
+                       na.value = "grey85", direction = 1) + 
+  coord_fixed() + labs(x = NULL, y = NULL) + bf.theme + 
+  theme(panel.grid = element_blank(), 
+        axis.text.x = element_text(angle = 45, hjust = 1, vjust = 1))
+
+```
+
+Plotting the significant relationships between MRCV items, faceted by variable.
+
+```{r, fig.height = 15, fig.width = 15}
+
+p.threshold <- 0.05
+
+bf.item.inds |> 
+  ggplot(aes(x = var1.item, y = var2.item, fill = p.value)) +
+  facet_grid(var2 ~ var1, scales = "free", space = "free") + 
+  geom_tile(color = "white") +
+  scale_fill_viridis_c(name = "adjusted p-value", limits = c(0,p.threshold)) +
+  theme(axis.text.x = element_text(angle = 45, hjust = 1))
+```
+
+### Discussion
+
+**Independence tests**
+
+The degree to which I've now applied exploration techniques to this data means that it wouldn't be appropriate to perform inference on this data, according to Tredennick et al's framework. However, we can still use inference techniques to bolster our exploration. For example, Agresti discusses how a well-fitted model can help us understand the strength and shape of associations better. We can avoid "cherry-picking" by being careful about what our models tell us - we can't know whether a model fit is significant for the whole world of scenarios, but we can know more about the strength of association within this data set. If the point of exploration is to formalize hypotheses, we can get to more specific hypotheses through these inference models.
+
+### Questions and next steps
+
+(rough)
+
+P adjustment? <https://www.sciencedirect.com/science/article/pii/S0003496724665064>
+
+How were the natural parameters and canonical link functions decided?
+
+Agresti seems to imply that the null model is "nested" within any fitted model. What's going on with that?
+
+### Appendix
