@@ -66,7 +66,7 @@ Using the Holm adjustment on the p-values, we find 11 statistically significant 
 
 - The number of ecosystems explored will increase as the scale level increases.
 
-- Urban cases will be less likely to fall under "exploration" and more likely to fall under "target seeking" than other cases
+- Scale / urban ecosystems -\> IPBES type
 
 - Region -\> ecosystems
 
@@ -75,6 +75,44 @@ Using the Holm adjustment on the p-values, we find 11 statistically significant 
 - For arts-based cases, the additional methods will depend on who the additional participants are.
 
 - For workshops, participants will depend on IPBES type.
+
+**Zooming in on one hypothesis for now**
+
+I want to focus first on the IPBES type, specifically Exploratory cases. Which variables might explain which cases are exploratory?
+
+In `4_urban-ipbes-logistic.R`, I move through the purposeful selection process described in Agresti Chapter 5. Starting with the variables Region, Decade, Year, maximum scale, Scale 5 (medium country), eco:urban, method:workshop, method:art, and participant:youth, I found that Year and eco:urban work best as explanatory variables.
+
+To report briefly on the selection process: I fit models in which each of the variables above were the sole explanatory variable, found the deviance for each, and compared them to the null model. The p-values use the fact that a model's difference in deviance compared to a nested model (including the null model) will roughly follow the chi-squared distribution, assuming the hypothesis that there is no difference between the model. Here are the deviance comparisons. eco:urban had the strongest effect.
+
+```{r}
+source("4_urban-ipbes-logistic.R")
+
+expl_varselect
+```
+
+Then, I added each non-urban variable as a second explanatory variable to the urban model, comparing each of these eco:urban + X models to the model with eco:urban alone. The 5th level of scale stood out.
+
+```{r}
+expl_varselect_urb
+```
+
+And here's the comparisons for the following step, in which I added selected variables as a third explanatory variable to the eco:urban + scale:5 model (as well as an interaction term).
+
+```{r}
+expl_varselect_urbscl
+```
+
+The interaction term did have a somewhat significant effect, but not enough to be worth the loss in interpretability.
+
+```{r}
+
+fit_explore <- glm(ipbes_type.explore ~ eco.urban + scale.5, family = binomial,
+                   data = bf.bin)
+
+fit_explore |> tidy()
+```
+
+We see that the presence of an urban ecosystem in the case decreases the log odds of that case being exploratory by 1.69, increasing the odds by \~5.4. The case operating at the scale of a medium country increases the log odds by \~1, increasing the odds by \~2.9.
 
 ### Visualizations
 
@@ -122,12 +160,129 @@ The degree to which I've now applied exploration techniques to this data means t
 
 ### Questions and next steps
 
-(rough)
+I mentioned interpretability (of my logistic model) above. I suppose that I can interpret what the model is telling me about the strength of these 2 effects, but I don't feel any closer to understanding *why* urban ecosystems have this effect on the IPBES type. It doesn't help that logstic models without any non-binary variables are difficult to visualize. I'd hoped that another variable would emerge as a strong confounder to help explain this effect (I was really holding out for scale.max), but I had no such luck.
 
-P adjustment? <https://www.sciencedirect.com/science/article/pii/S0003496724665064>
+Maybe it would have been better to try out every column in my purposeful selection process. I picked the ones that seemed likely to have an effect (e.g. art-based methods are often used for exploration), but I would have been more likely to find a confounding variable if I'd checked everything. On the other hand, I'd have been more likely to find a confounding variable, including ones that may be in our data set by chance.
 
-How were the natural parameters and canonical link functions decided?
+**Small things**
 
-Agresti seems to imply that the null model is "nested" within any fitted model. What's going on with that?
+I'm not sure that I've used [P adjustment](https://www.sciencedirect.com/science/article/pii/S0003496724665064) correctly here. Maybe something to look deeper into later.
+
+I'm also curious about how the natural parameters (of the "canonical link functions") were decided, historically.
 
 ### Appendix
+
+- Independence code in 4_explore_independence.R
+
+```{r}
+
+# Pulls out a p-value for any pair of categorical variables
+# bfdata: should be in occurence / ungrouped format (TRUE/FALSE or 0/1 for mrcvs)
+# vars: vector of strings, length 2, naming bf cat variables
+# mrcv.test.type: string naming one of the test types for MI.test().
+# keep default value for big mrcv vars or we'll have memory issues
+bf_gen_indtest_p <- function(bfdata, vars, vars.single, mrcv.test.type = "bon"){
+  p <- 0
+  var1 <- vars[1]
+  var2 <- vars[2]
+  if(var1 %in% vars.single && var2 %in% vars.single){
+    test <- singles_x2_test(bfdata, vars)
+    p <- test$p.value
+  }else{
+    test <- bf_mrcv_test(bfdata, vars, mrcv.test.type)
+    p.index <- paste0("p.value.", mrcv.test.type)
+    p <- test[[mrcv.test.type]][[p.index]]
+  }
+  return(p)
+}
+
+# Run across all variables
+# something something combn to get combinations, map2 across 2 vectors, p.adjust, long format, geom_tile
+
+bf_test_all_independence <- function(bfdata, fields, mrcv.test.type = "bon", adj.p = "holm"){
+  field.pairs <- combn(fields, 2)
+  var1 <- field.pairs[1,] # these are named var1 and var2 because they'll be the
+  var2 <- field.pairs[2,] # columns in the output tibble
+  results <- tibble(var1, var2) |>
+    mutate(p.value = map2_dbl(var1, var2, 
+                              \(x,y) bf_gen_indtest_p(bfdata, c(x,y), fields.single)))
+  if(!is.null(adj.p)){
+    results <- results |> mutate(p.adjusted = p.adjust(p.value, adj.p))
+  }
+  return(results)
+}
+
+# Creates data frame containing p-values for each pair of items for 2 mrcvs
+# fields.pair = vector of 2 multiple choice fields
+# s.fields = single-choice fields, to make sure we exclude them from this method
+# mrcv.test.type = see mrcv::MI.test()
+bf_mrcv_item_inds <- function(bfdata, fields.pair, s.fields, mrcv.test.type = "bon"){
+  if(any(fields.pair %in% s.fields)){
+    return()
+  }
+  test <- bfdata |> bf_mrcv_test(fields.pair, test.type = mrcv.test.type)
+  pij.index <- paste0("X.sq.S.ij.p.", mrcv.test.type)
+  pij.values <- test[[mrcv.test.type]][[pij.index]]
+  pij.df <- pij.values |> data.frame() |> rownames_to_column("var1") |> as_tibble() |> 
+    separate_wider_delim(var1, delim = ".", 
+                         names = c("var1", "var1.item"), too_many = "merge") |> 
+    pivot_longer(-starts_with("var1"), names_to = c("var2", "var2.item"), 
+                 names_pattern = "(.*?)\\.(.*)", values_to = "p.value")
+  return(pij.df)
+}
+
+# Creates data frame containing p-values for each pair of items for all mrcvs, pairwise
+# bfdata: should be in binary/logical observation format
+# m.fields: string vector, listing mrcv variables
+# s.fields: string vector, listing single-choice variables (to make sure to exclude them)
+# mrcv.test.type = see mrcv::MI.test()
+find_all_mrcv_item_inds <- function(bfdata, m.fields, s.fields, mrcv.test.type = "bon"){
+  allpij.df <- data.frame()
+  field.pairs <-  combn(m.fields, 2)
+  for(i in 1:dim(field.pairs)[2]){
+    pair <- field.pairs[,i]
+    pair.pij.df <- bf_mrcv_item_inds(bfdata, pair, s.fields, mrcv.test.type)
+    allpij.df <- allpij.df |> rbind(pair.pij.df)
+  }
+  allpij.df <- allpij.df |> mutate(var1 = fct(var1, levels = fields.multi),
+                                   var2 = fct(var2, levels = fields.multi))
+  return(allpij.df)
+}
+```
+
+- Model variable selection code in 4_urban-ipbes-logistic.R. Most notably:
+
+```{r}
+
+# Creates a table to help select model terms, as in Agresti chapter 5. Contains
+# various glm attributes of interest, including comparison to a nested model
+# dat: data we want to model
+# formulas: named vector of strings containing model formulas (for glm)
+# compare.name: string, model deviance will be compared to. Must be one of the names
+# of the formulas vector
+# dist.family: string, see "family" argument of glm()
+make_selection_table <- function(dat, formulas, compare.name, dist.family = "binomial"){
+  varselect <- data.frame(formulas) |> 
+    rownames_to_column(var = "Variables") |>
+    mutate(formula = formulas, .keep = "unused") |> 
+    as_tibble() |> rowwise() 
+  
+  varselect <- varselect |>
+    mutate(model = list(glm(formula, family = dist.family, data = dat))) |>
+    mutate(Deviance = model$deviance, df = model$df.residual, AIC = model$aic) |> ungroup()
+  
+  compare_dev <- varselect |> filter(Variables == compare.name) |> select(Deviance) |> 
+    unlist()
+  
+  compare_df <- varselect |> filter(Variables == compare.name) |> select(df) |> 
+    unlist()
+  
+  varselect <- varselect |> 
+    mutate(compare.to = compare.name, dev.diff = compare_dev - Deviance,
+           df.diff = compare_df - df,
+           p.diff = pchisq(dev.diff, df.diff, lower.tail = FALSE))
+  
+  return(varselect)
+}
+
+```

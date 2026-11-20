@@ -138,25 +138,8 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <pre><code>here() starts at C:/Users/lica1120/Documents/CatStat</code></pre>
 </div>
 <div class="cell-output cell-output-stderr">
-<pre><code>Warning: There was 1 warning in `mutate()`.
-ℹ In argument: `decade = years_to_decades(year)`.
-Caused by warning in `cut()`:
-! NAs introduced by coercion</code></pre>
-</div>
-<div class="cell-output cell-output-stderr">
 <pre><code>Warning: Use of .data in tidyselect expressions was deprecated in tidyselect 1.2.0.
 ℹ Please use `all_of(var)` (or `any_of(var)`) instead of `.data[[var]]`</code></pre>
-</div>
-<div class="cell-output cell-output-stderr">
-<pre><code>Warning: Using an external vector in selections was deprecated in tidyselect 1.1.0.
-ℹ Please use `all_of()` or `any_of()` instead.
-  # Was:
-  data %&gt;% select(propcols)
-
-  # Now:
-  data %&gt;% select(all_of(propcols))
-
-See &lt;https://tidyselect.r-lib.org/reference/faq-external-vector.html&gt;.</code></pre>
 </div>
 </div>
 </section>
@@ -172,11 +155,11 @@ See &lt;https://tidyselect.r-lib.org/reference/faq-external-vector.html&gt;.</co
 <p>When you use the <code>MI.test()</code> function (from the MRCV package) on 2 MRCVs, the function returns p-values for each pair-wise relationship between items. That can show us where the significant relationships (for this data set) are. That can give us a starting point for deciding which field-relationships we want to use models to explore.</p>
 <p>In the following code, <code>bf_test_all_independence()</code> returns a data frame with adjusted p-values for the relationships between each multiple-choice field (including the single-response categorical variables). <code>find_all_mrcv_item_inds()</code> returns a data frame with adjusted p-values for the relationships between each item of the multiple-response fields. For these p-values, the null hypothesis is independence (as between contingency table rows and columns).</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>fields.remove <span class="ot">&lt;-</span> <span class="fu">c</span>(fields.other, <span class="st">"contributor.role"</span>) <span class="co"># we don't want to test the id cols and such. Also removing contributor.role because it's not useful to test  </span></span>
-<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>fields.test <span class="ot">&lt;-</span> fields.choice[<span class="sc">!</span>fields.choice <span class="sc">%in%</span> fields.remove]  </span>
-<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a><span class="fu">source</span>(<span class="st">"4_explore_independence.R"</span>)  </span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>fields.remove <span class="ot">&lt;-</span> <span class="fu">c</span>(fields.other, <span class="st">"contributor.role"</span>) <span class="co"># we don't want to test the id cols and such. Also removing contributor.role because it's not useful to test  </span></span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>fields.test <span class="ot">&lt;-</span> fields.choice[<span class="sc">!</span>fields.choice <span class="sc">%in%</span> fields.remove]  </span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a><span class="fu">source</span>(<span class="st">"4_explore_independence.R"</span>)  </span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stderr">
 <pre><code>Warning: package 'MRCV' was built under R version 4.6.1</code></pre>
 </div>
@@ -210,14 +193,14 @@ Attaching package: 'vcdExtra'</code></pre>
 
     pairs_diagonal_mosaic, woolf_test</code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb19"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a>ind.results <span class="ot">&lt;-</span> <span class="fu">bf_test_all_independence</span>(bf.choice, fields.test)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb17"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a>ind.results <span class="ot">&lt;-</span> <span class="fu">bf_test_all_independence</span>(bf.choice, fields.test)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stderr">
 <pre><code>Warning: There was 1 warning in `mutate()`.
 ℹ In argument: `p.value = map2_dbl(...)`.
 Caused by warning in `chisq.test()`:
 ! Chi-squared approximation may be incorrect</code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb21"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a>bf.item.inds <span class="ot">&lt;-</span> <span class="fu">find_all_mrcv_item_inds</span>(bf.choice, fields.multi, fields.single)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb19"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a>bf.item.inds <span class="ot">&lt;-</span> <span class="fu">find_all_mrcv_item_inds</span>(bf.choice, fields.multi, fields.single)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>Using the Holm adjustment on the p-values, we find 11 statistically significant relationships between variables. We can supplement our view of those relationships by looking at the significant relationships between items from the MI.tests.</p>
 <table class="caption-top table">
@@ -296,53 +279,154 @@ Caused by warning in `chisq.test()`:
 <ul>
 <li><p>The number of methods applied will increase as the scale level increases.</p></li>
 <li><p>The number of ecosystems explored will increase as the scale level increases.</p></li>
-<li><p>Urban cases will be less likely to fall under “exploration” and more likely to fall under “target seeking” than other cases</p></li>
+<li><p>Scale / urban ecosystems -&gt; IPBES type</p></li>
 <li><p>Region -&gt; ecosystems</p></li>
 <li><p>IPBES type -&gt; methods</p></li>
 <li><p>For arts-based cases, the additional methods will depend on who the additional participants are.</p></li>
 <li><p>For workshops, participants will depend on IPBES type.</p></li>
 </ul>
+<p><strong>Zooming in on one hypothesis for now</strong></p>
+<p>I want to focus first on the IPBES type, specifically Exploratory cases. Which variables might explain which cases are exploratory?</p>
+<p>In <code>4_urban-ipbes-logistic.R</code>, I move through the purposeful selection process described in Agresti Chapter 5. Starting with the variables Region, Decade, Year, maximum scale, Scale 5 (medium country), eco:urban, method:workshop, method:art, and participant:youth, I found that Year and eco:urban work best as explanatory variables.</p>
+<p>To report briefly on the selection process: I fit models in which each of the variables above were the sole explanatory variable, found the deviance for each, and compared them to the null model. The p-values use the fact that a model’s difference in deviance compared to a nested model (including the null model) will roughly follow the chi-squared distribution, assuming the hypothesis that there is no difference between the model. Here are the deviance comparisons. eco:urban had the strongest effect.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb20"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a><span class="fu">source</span>(<span class="st">"4_urban-ipbes-logistic.R"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stderr">
+<pre><code>Loading required package: carData</code></pre>
+</div>
+<div class="cell-output cell-output-stderr">
+<pre><code>
+Attaching package: 'carData'</code></pre>
+</div>
+<div class="cell-output cell-output-stderr">
+<pre><code>The following object is masked from 'package:vcdExtra':
+
+    Burt</code></pre>
+</div>
+<div class="cell-output cell-output-stderr">
+<pre><code>
+Attaching package: 'car'</code></pre>
+</div>
+<div class="cell-output cell-output-stderr">
+<pre><code>The following object is masked from 'package:dplyr':
+
+    recode</code></pre>
+</div>
+<div class="cell-output cell-output-stderr">
+<pre><code>The following object is masked from 'package:purrr':
+
+    some</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb27"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a>expl_varselect</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 11 × 10
+   Variables formula      model Deviance    df   AIC compare.to dev.diff df.diff
+   &lt;chr&gt;     &lt;chr&gt;        &lt;lis&gt;    &lt;dbl&gt; &lt;int&gt; &lt;dbl&gt; &lt;chr&gt;         &lt;dbl&gt;   &lt;int&gt;
+ 1 None      ipbes_type.… &lt;glm&gt;     203.   149  205. None        0             0
+ 2 R         ipbes_type.… &lt;glm&gt;     193.   143  207. None       10.8           6
+ 3 D         ipbes_type.… &lt;glm&gt;     199.   147  205. None        4.61          2
+ 4 S.M       ipbes_type.… &lt;glm&gt;     203.   148  207. None        0.00859       1
+ 5 S.5       ipbes_type.… &lt;glm&gt;     200.   148  204. None        3.28          1
+ 6 U         ipbes_type.… &lt;glm&gt;     180.   148  184. None       23.4           1
+ 7 Wk        ipbes_type.… &lt;glm&gt;     203.   148  207. None        0.266         1
+ 8 Art       ipbes_type.… &lt;glm&gt;     203.   148  207. None        0.00105       1
+ 9 Yth       ipbes_type.… &lt;glm&gt;     203.   148  207. None        0.676         1
+10 None      ipbes_type.… &lt;glm&gt;     203.   149  205. None        0             0
+11 Yr        ipbes_type.… &lt;glm&gt;     202.   148  206. None        1.36          1
+# ℹ 1 more variable: p.diff &lt;dbl&gt;</code></pre>
+</div>
+</div>
+<p>Then, I added each non-urban variable as a second explanatory variable to the urban model, comparing each of these eco:urban + X models to the model with eco:urban alone. The 5th level of scale stood out.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb29"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a>expl_varselect_urb</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 8 × 10
+  Variables formula       model Deviance    df   AIC compare.to dev.diff df.diff
+  &lt;chr&gt;     &lt;chr&gt;         &lt;lis&gt;    &lt;dbl&gt; &lt;int&gt; &lt;dbl&gt; &lt;chr&gt;         &lt;dbl&gt;   &lt;int&gt;
+1 U+        ipbes_type.e… &lt;glm&gt;     180.   148  184. U+          0             0
+2 U+R       ipbes_type.e… &lt;glm&gt;     174.   142  190. U+          5.71e+0       6
+3 U+Yr      ipbes_type.e… &lt;glm&gt;     180.   147  186. U+          1.89e-2       1
+4 U+S.M     ipbes_type.e… &lt;glm&gt;     180.   147  186. U+          1.10e-5       1
+5 U+S.5     ipbes_type.e… &lt;glm&gt;     176.   147  182. U+          3.55e+0       1
+6 U+Wk      ipbes_type.e… &lt;glm&gt;     180.   147  186. U+          3.90e-2       1
+7 U+Art     ipbes_type.e… &lt;glm&gt;     180.   147  186. U+          1.46e-1       1
+8 U+Yth     ipbes_type.e… &lt;glm&gt;     179.   147  185. U+          1.20e+0       1
+# ℹ 1 more variable: p.diff &lt;dbl&gt;</code></pre>
+</div>
+</div>
+<p>And here’s the comparisons for the following step, in which I added selected variables as a third explanatory variable to the eco:urban + scale:5 model (as well as an interaction term).</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb31"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb31-1"><a href="#cb31-1" aria-hidden="true" tabindex="-1"></a>expl_varselect_urbscl</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 6 × 10
+  Variables formula       model Deviance    df   AIC compare.to dev.diff df.diff
+  &lt;chr&gt;     &lt;chr&gt;         &lt;lis&gt;    &lt;dbl&gt; &lt;int&gt; &lt;dbl&gt; &lt;chr&gt;         &lt;dbl&gt;   &lt;int&gt;
+1 U+S5+     ipbes_type.e… &lt;glm&gt;     180.   147  186. U+S5+         0           0
+2 U+S5+R    ipbes_type.e… &lt;glm&gt;     174.   141  192. U+S5+         5.77        6
+3 U+S5+Yr   ipbes_type.e… &lt;glm&gt;     180.   147  186. U+S5+         0           0
+4 U+S5+Art  ipbes_type.e… &lt;glm&gt;     180.   146  188. U+S5+         0.177       1
+5 U+S5+Yth  ipbes_type.e… &lt;glm&gt;     179.   146  187. U+S5+         1.21        1
+6 U+S5+U*S5 ipbes_type.e… &lt;glm&gt;     177.   146  185. U+S5+         3.00        1
+# ℹ 1 more variable: p.diff &lt;dbl&gt;</code></pre>
+</div>
+</div>
+<p>The interaction term did have a somewhat significant effect, but not enough to be worth the loss in interpretability.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb33"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb33-1"><a href="#cb33-1" aria-hidden="true" tabindex="-1"></a>fit_explore <span class="ot">&lt;-</span> <span class="fu">glm</span>(ipbes_type.explore <span class="sc">~</span> eco.urban <span class="sc">+</span> scale<span class="fl">.5</span>, <span class="at">family =</span> binomial,</span>
+<span id="cb33-2"><a href="#cb33-2" aria-hidden="true" tabindex="-1"></a>                   <span class="at">data =</span> bf.bin)</span>
+<span id="cb33-3"><a href="#cb33-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb33-4"><a href="#cb33-4" aria-hidden="true" tabindex="-1"></a>fit_explore <span class="sc">|&gt;</span> <span class="fu">tidy</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 3 × 5
+  term        estimate std.error statistic    p.value
+  &lt;chr&gt;          &lt;dbl&gt;     &lt;dbl&gt;     &lt;dbl&gt;      &lt;dbl&gt;
+1 (Intercept)    0.952     0.248      3.83 0.000127  
+2 eco.urban     -1.72      0.370     -4.66 0.00000318
+3 scale.5TRUE    1.05      0.585      1.79 0.0731    </code></pre>
+</div>
+</div>
+<p>We see that the presence of an urban ecosystem in the case decreases the log odds of that case being exploratory by 1.69, increasing the odds by ~5.4. The case operating at the scale of a medium country increases the log odds by ~1, increasing the odds by ~2.9.</p>
 </section>
 <section id="visualizations" class="level3">
 <h3 class="anchored" data-anchor-id="visualizations">Visualizations</h3>
 <p>Plotting the significant relationships between variables using <code>geom_tile()</code> . This plot displays the p-values, not the effect strength.</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb22"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a>p.threshold <span class="ot">=</span> <span class="fl">0.05</span></span>
-<span id="cb22-2"><a href="#cb22-2" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb22-3"><a href="#cb22-3" aria-hidden="true" tabindex="-1"></a>ind.results <span class="sc">|&gt;</span> <span class="fu">ggplot</span>(<span class="fu">aes</span>(<span class="at">x =</span> var1, <span class="at">y =</span> var2, <span class="at">fill =</span> p.adjusted)) <span class="sc">+</span> </span>
-<span id="cb22-4"><a href="#cb22-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_tile</span>(<span class="at">color =</span> <span class="st">"white"</span>) <span class="sc">+</span> </span>
-<span id="cb22-5"><a href="#cb22-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_x_discrete</span>(<span class="at">limits =</span> fields.test, <span class="at">drop =</span> <span class="cn">FALSE</span>) <span class="sc">+</span> </span>
-<span id="cb22-6"><a href="#cb22-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_text</span>(<span class="at">data =</span> \(dat) <span class="fu">filter</span>(dat, p.adjusted <span class="sc">&lt;</span> p.threshold), </span>
-<span id="cb22-7"><a href="#cb22-7" aria-hidden="true" tabindex="-1"></a>            <span class="fu">aes</span>(<span class="at">label =</span> <span class="fu">format.pval</span>(p.adjusted, <span class="at">digits =</span> <span class="dv">2</span>, <span class="at">eps =</span> .<span class="dv">001</span>)), </span>
-<span id="cb22-8"><a href="#cb22-8" aria-hidden="true" tabindex="-1"></a>            <span class="at">color =</span> <span class="st">"white"</span>, <span class="at">size =</span> <span class="dv">3</span>) <span class="sc">+</span> </span>
-<span id="cb22-9"><a href="#cb22-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_y_discrete</span>(<span class="at">limits =</span> <span class="fu">rev</span>(fields.test), <span class="at">drop =</span> <span class="cn">FALSE</span>) <span class="sc">+</span> </span>
-<span id="cb22-10"><a href="#cb22-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_fill_viridis_c</span>(<span class="at">name =</span> <span class="st">"adjusted p-value"</span>, <span class="at">limits =</span> <span class="fu">c</span>(<span class="dv">0</span>,p.threshold), </span>
-<span id="cb22-11"><a href="#cb22-11" aria-hidden="true" tabindex="-1"></a>                       <span class="at">na.value =</span> <span class="st">"grey85"</span>, <span class="at">direction =</span> <span class="dv">1</span>) <span class="sc">+</span> </span>
-<span id="cb22-12"><a href="#cb22-12" aria-hidden="true" tabindex="-1"></a>  <span class="fu">coord_fixed</span>() <span class="sc">+</span> <span class="fu">labs</span>(<span class="at">x =</span> <span class="cn">NULL</span>, <span class="at">y =</span> <span class="cn">NULL</span>) <span class="sc">+</span> bf.theme <span class="sc">+</span> </span>
-<span id="cb22-13"><a href="#cb22-13" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme</span>(<span class="at">panel.grid =</span> <span class="fu">element_blank</span>(), </span>
-<span id="cb22-14"><a href="#cb22-14" aria-hidden="true" tabindex="-1"></a>        <span class="at">axis.text.x =</span> <span class="fu">element_text</span>(<span class="at">angle =</span> <span class="dv">45</span>, <span class="at">hjust =</span> <span class="dv">1</span>, <span class="at">vjust =</span> <span class="dv">1</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb35"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb35-1"><a href="#cb35-1" aria-hidden="true" tabindex="-1"></a>p.threshold <span class="ot">=</span> <span class="fl">0.05</span></span>
+<span id="cb35-2"><a href="#cb35-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb35-3"><a href="#cb35-3" aria-hidden="true" tabindex="-1"></a>ind.results <span class="sc">|&gt;</span> <span class="fu">ggplot</span>(<span class="fu">aes</span>(<span class="at">x =</span> var1, <span class="at">y =</span> var2, <span class="at">fill =</span> p.adjusted)) <span class="sc">+</span> </span>
+<span id="cb35-4"><a href="#cb35-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_tile</span>(<span class="at">color =</span> <span class="st">"white"</span>) <span class="sc">+</span> </span>
+<span id="cb35-5"><a href="#cb35-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_x_discrete</span>(<span class="at">limits =</span> fields.test, <span class="at">drop =</span> <span class="cn">FALSE</span>) <span class="sc">+</span> </span>
+<span id="cb35-6"><a href="#cb35-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_text</span>(<span class="at">data =</span> \(dat) <span class="fu">filter</span>(dat, p.adjusted <span class="sc">&lt;</span> p.threshold), </span>
+<span id="cb35-7"><a href="#cb35-7" aria-hidden="true" tabindex="-1"></a>            <span class="fu">aes</span>(<span class="at">label =</span> <span class="fu">format.pval</span>(p.adjusted, <span class="at">digits =</span> <span class="dv">2</span>, <span class="at">eps =</span> .<span class="dv">001</span>)), </span>
+<span id="cb35-8"><a href="#cb35-8" aria-hidden="true" tabindex="-1"></a>            <span class="at">color =</span> <span class="st">"white"</span>, <span class="at">size =</span> <span class="dv">3</span>) <span class="sc">+</span> </span>
+<span id="cb35-9"><a href="#cb35-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_y_discrete</span>(<span class="at">limits =</span> <span class="fu">rev</span>(fields.test), <span class="at">drop =</span> <span class="cn">FALSE</span>) <span class="sc">+</span> </span>
+<span id="cb35-10"><a href="#cb35-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_fill_viridis_c</span>(<span class="at">name =</span> <span class="st">"adjusted p-value"</span>, <span class="at">limits =</span> <span class="fu">c</span>(<span class="dv">0</span>,p.threshold), </span>
+<span id="cb35-11"><a href="#cb35-11" aria-hidden="true" tabindex="-1"></a>                       <span class="at">na.value =</span> <span class="st">"grey85"</span>, <span class="at">direction =</span> <span class="dv">1</span>) <span class="sc">+</span> </span>
+<span id="cb35-12"><a href="#cb35-12" aria-hidden="true" tabindex="-1"></a>  <span class="fu">coord_fixed</span>() <span class="sc">+</span> <span class="fu">labs</span>(<span class="at">x =</span> <span class="cn">NULL</span>, <span class="at">y =</span> <span class="cn">NULL</span>) <span class="sc">+</span> bf.theme <span class="sc">+</span> </span>
+<span id="cb35-13"><a href="#cb35-13" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme</span>(<span class="at">panel.grid =</span> <span class="fu">element_blank</span>(), </span>
+<span id="cb35-14"><a href="#cb35-14" aria-hidden="true" tabindex="-1"></a>        <span class="at">axis.text.x =</span> <span class="fu">element_text</span>(<span class="at">angle =</span> <span class="dv">45</span>, <span class="at">hjust =</span> <span class="dv">1</span>, <span class="at">vjust =</span> <span class="dv">1</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output-display">
 <div>
 <figure class="figure">
-<p><img src="CatStat_M2_files/figure-html/unnamed-chunk-3-1.png" class="img-fluid figure-img" width="672"></p>
+<p><img src="CatStat_M2_files/figure-html/unnamed-chunk-7-1.png" class="img-fluid figure-img" width="672"></p>
 </figure>
 </div>
 </div>
 </div>
 <p>Plotting the significant relationships between MRCV items, faceted by variable.</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb23"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a>p.threshold <span class="ot">&lt;-</span> <span class="fl">0.05</span></span>
-<span id="cb23-2"><a href="#cb23-2" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb23-3"><a href="#cb23-3" aria-hidden="true" tabindex="-1"></a>bf.item.inds <span class="sc">|&gt;</span> </span>
-<span id="cb23-4"><a href="#cb23-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ggplot</span>(<span class="fu">aes</span>(<span class="at">x =</span> var1.item, <span class="at">y =</span> var2.item, <span class="at">fill =</span> p.value)) <span class="sc">+</span></span>
-<span id="cb23-5"><a href="#cb23-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">facet_grid</span>(var2 <span class="sc">~</span> var1, <span class="at">scales =</span> <span class="st">"free"</span>, <span class="at">space =</span> <span class="st">"free"</span>) <span class="sc">+</span> </span>
-<span id="cb23-6"><a href="#cb23-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_tile</span>(<span class="at">color =</span> <span class="st">"white"</span>) <span class="sc">+</span></span>
-<span id="cb23-7"><a href="#cb23-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_fill_viridis_c</span>(<span class="at">name =</span> <span class="st">"adjusted p-value"</span>, <span class="at">limits =</span> <span class="fu">c</span>(<span class="dv">0</span>,p.threshold)) <span class="sc">+</span></span>
-<span id="cb23-8"><a href="#cb23-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme</span>(<span class="at">axis.text.x =</span> <span class="fu">element_text</span>(<span class="at">angle =</span> <span class="dv">45</span>, <span class="at">hjust =</span> <span class="dv">1</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb36"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb36-1"><a href="#cb36-1" aria-hidden="true" tabindex="-1"></a>p.threshold <span class="ot">&lt;-</span> <span class="fl">0.05</span></span>
+<span id="cb36-2"><a href="#cb36-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb36-3"><a href="#cb36-3" aria-hidden="true" tabindex="-1"></a>bf.item.inds <span class="sc">|&gt;</span> </span>
+<span id="cb36-4"><a href="#cb36-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ggplot</span>(<span class="fu">aes</span>(<span class="at">x =</span> var1.item, <span class="at">y =</span> var2.item, <span class="at">fill =</span> p.value)) <span class="sc">+</span></span>
+<span id="cb36-5"><a href="#cb36-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">facet_grid</span>(var2 <span class="sc">~</span> var1, <span class="at">scales =</span> <span class="st">"free"</span>, <span class="at">space =</span> <span class="st">"free"</span>) <span class="sc">+</span> </span>
+<span id="cb36-6"><a href="#cb36-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_tile</span>(<span class="at">color =</span> <span class="st">"white"</span>) <span class="sc">+</span></span>
+<span id="cb36-7"><a href="#cb36-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_fill_viridis_c</span>(<span class="at">name =</span> <span class="st">"adjusted p-value"</span>, <span class="at">limits =</span> <span class="fu">c</span>(<span class="dv">0</span>,p.threshold)) <span class="sc">+</span></span>
+<span id="cb36-8"><a href="#cb36-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme</span>(<span class="at">axis.text.x =</span> <span class="fu">element_text</span>(<span class="at">angle =</span> <span class="dv">45</span>, <span class="at">hjust =</span> <span class="dv">1</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output-display">
 <div>
 <figure class="figure">
-<p><img src="CatStat_M2_files/figure-html/unnamed-chunk-4-1.png" class="img-fluid figure-img" width="1440"></p>
+<p><img src="CatStat_M2_files/figure-html/unnamed-chunk-8-1.png" class="img-fluid figure-img" width="1440"></p>
 </figure>
 </div>
 </div>
@@ -355,13 +439,126 @@ Caused by warning in `chisq.test()`:
 </section>
 <section id="questions-and-next-steps" class="level3">
 <h3 class="anchored" data-anchor-id="questions-and-next-steps">Questions and next steps</h3>
-<p>(rough)</p>
-<p>P adjustment? <a href="https://www.sciencedirect.com/science/article/pii/S0003496724665064" class="uri">https://www.sciencedirect.com/science/article/pii/S0003496724665064</a></p>
-<p>How were the natural parameters and canonical link functions decided?</p>
-<p>Agresti seems to imply that the null model is “nested” within any fitted model. What’s going on with that?</p>
+<p>I mentioned interpretability (of my logistic model) above. I suppose that I can interpret what the model is telling me about the strength of these 2 effects, but I don’t feel any closer to understanding <em>why</em> urban ecosystems have this effect on the IPBES type. It doesn’t help that logstic models without any non-binary variables are difficult to visualize. I’d hoped that another variable would emerge as a strong confounder to help explain this effect (I was really holding out for scale.max), but I had no such luck.</p>
+<p>Maybe it would have been better to try out every column in my purposeful selection process. I picked the ones that seemed likely to have an effect (e.g.&nbsp;art-based methods are often used for exploration), but I would have been more likely to find a confounding variable if I’d checked everything. On the other hand, I’d have been more likely to find a confounding variable, including ones that may be in our data set by chance.</p>
+<p><strong>Small things</strong></p>
+<p>I’m not sure that I’ve used <a href="https://www.sciencedirect.com/science/article/pii/S0003496724665064">P adjustment</a> correctly here. Maybe something to look deeper into later.</p>
+<p>I’m also curious about how the natural parameters (of the “canonical link functions”) were decided, historically.</p>
 </section>
 <section id="appendix" class="level3">
 <h3 class="anchored" data-anchor-id="appendix">Appendix</h3>
+<ul>
+<li>Independence code in 4_explore_independence.R</li>
+</ul>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb37"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb37-1"><a href="#cb37-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Pulls out a p-value for any pair of categorical variables</span></span>
+<span id="cb37-2"><a href="#cb37-2" aria-hidden="true" tabindex="-1"></a><span class="co"># bfdata: should be in occurence / ungrouped format (TRUE/FALSE or 0/1 for mrcvs)</span></span>
+<span id="cb37-3"><a href="#cb37-3" aria-hidden="true" tabindex="-1"></a><span class="co"># vars: vector of strings, length 2, naming bf cat variables</span></span>
+<span id="cb37-4"><a href="#cb37-4" aria-hidden="true" tabindex="-1"></a><span class="co"># mrcv.test.type: string naming one of the test types for MI.test().</span></span>
+<span id="cb37-5"><a href="#cb37-5" aria-hidden="true" tabindex="-1"></a><span class="co"># keep default value for big mrcv vars or we'll have memory issues</span></span>
+<span id="cb37-6"><a href="#cb37-6" aria-hidden="true" tabindex="-1"></a>bf_gen_indtest_p <span class="ot">&lt;-</span> <span class="cf">function</span>(bfdata, vars, vars.single, <span class="at">mrcv.test.type =</span> <span class="st">"bon"</span>){</span>
+<span id="cb37-7"><a href="#cb37-7" aria-hidden="true" tabindex="-1"></a>  p <span class="ot">&lt;-</span> <span class="dv">0</span></span>
+<span id="cb37-8"><a href="#cb37-8" aria-hidden="true" tabindex="-1"></a>  var1 <span class="ot">&lt;-</span> vars[<span class="dv">1</span>]</span>
+<span id="cb37-9"><a href="#cb37-9" aria-hidden="true" tabindex="-1"></a>  var2 <span class="ot">&lt;-</span> vars[<span class="dv">2</span>]</span>
+<span id="cb37-10"><a href="#cb37-10" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span>(var1 <span class="sc">%in%</span> vars.single <span class="sc">&amp;&amp;</span> var2 <span class="sc">%in%</span> vars.single){</span>
+<span id="cb37-11"><a href="#cb37-11" aria-hidden="true" tabindex="-1"></a>    test <span class="ot">&lt;-</span> <span class="fu">singles_x2_test</span>(bfdata, vars)</span>
+<span id="cb37-12"><a href="#cb37-12" aria-hidden="true" tabindex="-1"></a>    p <span class="ot">&lt;-</span> test<span class="sc">$</span>p.value</span>
+<span id="cb37-13"><a href="#cb37-13" aria-hidden="true" tabindex="-1"></a>  }<span class="cf">else</span>{</span>
+<span id="cb37-14"><a href="#cb37-14" aria-hidden="true" tabindex="-1"></a>    test <span class="ot">&lt;-</span> <span class="fu">bf_mrcv_test</span>(bfdata, vars, mrcv.test.type)</span>
+<span id="cb37-15"><a href="#cb37-15" aria-hidden="true" tabindex="-1"></a>    p.index <span class="ot">&lt;-</span> <span class="fu">paste0</span>(<span class="st">"p.value."</span>, mrcv.test.type)</span>
+<span id="cb37-16"><a href="#cb37-16" aria-hidden="true" tabindex="-1"></a>    p <span class="ot">&lt;-</span> test[[mrcv.test.type]][[p.index]]</span>
+<span id="cb37-17"><a href="#cb37-17" aria-hidden="true" tabindex="-1"></a>  }</span>
+<span id="cb37-18"><a href="#cb37-18" aria-hidden="true" tabindex="-1"></a>  <span class="fu">return</span>(p)</span>
+<span id="cb37-19"><a href="#cb37-19" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb37-20"><a href="#cb37-20" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb37-21"><a href="#cb37-21" aria-hidden="true" tabindex="-1"></a><span class="co"># Run across all variables</span></span>
+<span id="cb37-22"><a href="#cb37-22" aria-hidden="true" tabindex="-1"></a><span class="co"># something something combn to get combinations, map2 across 2 vectors, p.adjust, long format, geom_tile</span></span>
+<span id="cb37-23"><a href="#cb37-23" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb37-24"><a href="#cb37-24" aria-hidden="true" tabindex="-1"></a>bf_test_all_independence <span class="ot">&lt;-</span> <span class="cf">function</span>(bfdata, fields, <span class="at">mrcv.test.type =</span> <span class="st">"bon"</span>, <span class="at">adj.p =</span> <span class="st">"holm"</span>){</span>
+<span id="cb37-25"><a href="#cb37-25" aria-hidden="true" tabindex="-1"></a>  field.pairs <span class="ot">&lt;-</span> <span class="fu">combn</span>(fields, <span class="dv">2</span>)</span>
+<span id="cb37-26"><a href="#cb37-26" aria-hidden="true" tabindex="-1"></a>  var1 <span class="ot">&lt;-</span> field.pairs[<span class="dv">1</span>,] <span class="co"># these are named var1 and var2 because they'll be the</span></span>
+<span id="cb37-27"><a href="#cb37-27" aria-hidden="true" tabindex="-1"></a>  var2 <span class="ot">&lt;-</span> field.pairs[<span class="dv">2</span>,] <span class="co"># columns in the output tibble</span></span>
+<span id="cb37-28"><a href="#cb37-28" aria-hidden="true" tabindex="-1"></a>  results <span class="ot">&lt;-</span> <span class="fu">tibble</span>(var1, var2) <span class="sc">|&gt;</span></span>
+<span id="cb37-29"><a href="#cb37-29" aria-hidden="true" tabindex="-1"></a>    <span class="fu">mutate</span>(<span class="at">p.value =</span> <span class="fu">map2_dbl</span>(var1, var2, </span>
+<span id="cb37-30"><a href="#cb37-30" aria-hidden="true" tabindex="-1"></a>                              \(x,y) <span class="fu">bf_gen_indtest_p</span>(bfdata, <span class="fu">c</span>(x,y), fields.single)))</span>
+<span id="cb37-31"><a href="#cb37-31" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span>(<span class="sc">!</span><span class="fu">is.null</span>(adj.p)){</span>
+<span id="cb37-32"><a href="#cb37-32" aria-hidden="true" tabindex="-1"></a>    results <span class="ot">&lt;-</span> results <span class="sc">|&gt;</span> <span class="fu">mutate</span>(<span class="at">p.adjusted =</span> <span class="fu">p.adjust</span>(p.value, adj.p))</span>
+<span id="cb37-33"><a href="#cb37-33" aria-hidden="true" tabindex="-1"></a>  }</span>
+<span id="cb37-34"><a href="#cb37-34" aria-hidden="true" tabindex="-1"></a>  <span class="fu">return</span>(results)</span>
+<span id="cb37-35"><a href="#cb37-35" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb37-36"><a href="#cb37-36" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb37-37"><a href="#cb37-37" aria-hidden="true" tabindex="-1"></a><span class="co"># Creates data frame containing p-values for each pair of items for 2 mrcvs</span></span>
+<span id="cb37-38"><a href="#cb37-38" aria-hidden="true" tabindex="-1"></a><span class="co"># fields.pair = vector of 2 multiple choice fields</span></span>
+<span id="cb37-39"><a href="#cb37-39" aria-hidden="true" tabindex="-1"></a><span class="co"># s.fields = single-choice fields, to make sure we exclude them from this method</span></span>
+<span id="cb37-40"><a href="#cb37-40" aria-hidden="true" tabindex="-1"></a><span class="co"># mrcv.test.type = see mrcv::MI.test()</span></span>
+<span id="cb37-41"><a href="#cb37-41" aria-hidden="true" tabindex="-1"></a>bf_mrcv_item_inds <span class="ot">&lt;-</span> <span class="cf">function</span>(bfdata, fields.pair, s.fields, <span class="at">mrcv.test.type =</span> <span class="st">"bon"</span>){</span>
+<span id="cb37-42"><a href="#cb37-42" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span>(<span class="fu">any</span>(fields.pair <span class="sc">%in%</span> s.fields)){</span>
+<span id="cb37-43"><a href="#cb37-43" aria-hidden="true" tabindex="-1"></a>    <span class="fu">return</span>()</span>
+<span id="cb37-44"><a href="#cb37-44" aria-hidden="true" tabindex="-1"></a>  }</span>
+<span id="cb37-45"><a href="#cb37-45" aria-hidden="true" tabindex="-1"></a>  test <span class="ot">&lt;-</span> bfdata <span class="sc">|&gt;</span> <span class="fu">bf_mrcv_test</span>(fields.pair, <span class="at">test.type =</span> mrcv.test.type)</span>
+<span id="cb37-46"><a href="#cb37-46" aria-hidden="true" tabindex="-1"></a>  pij.index <span class="ot">&lt;-</span> <span class="fu">paste0</span>(<span class="st">"X.sq.S.ij.p."</span>, mrcv.test.type)</span>
+<span id="cb37-47"><a href="#cb37-47" aria-hidden="true" tabindex="-1"></a>  pij.values <span class="ot">&lt;-</span> test[[mrcv.test.type]][[pij.index]]</span>
+<span id="cb37-48"><a href="#cb37-48" aria-hidden="true" tabindex="-1"></a>  pij.df <span class="ot">&lt;-</span> pij.values <span class="sc">|&gt;</span> <span class="fu">data.frame</span>() <span class="sc">|&gt;</span> <span class="fu">rownames_to_column</span>(<span class="st">"var1"</span>) <span class="sc">|&gt;</span> <span class="fu">as_tibble</span>() <span class="sc">|&gt;</span> </span>
+<span id="cb37-49"><a href="#cb37-49" aria-hidden="true" tabindex="-1"></a>    <span class="fu">separate_wider_delim</span>(var1, <span class="at">delim =</span> <span class="st">"."</span>, </span>
+<span id="cb37-50"><a href="#cb37-50" aria-hidden="true" tabindex="-1"></a>                         <span class="at">names =</span> <span class="fu">c</span>(<span class="st">"var1"</span>, <span class="st">"var1.item"</span>), <span class="at">too_many =</span> <span class="st">"merge"</span>) <span class="sc">|&gt;</span> </span>
+<span id="cb37-51"><a href="#cb37-51" aria-hidden="true" tabindex="-1"></a>    <span class="fu">pivot_longer</span>(<span class="sc">-</span><span class="fu">starts_with</span>(<span class="st">"var1"</span>), <span class="at">names_to =</span> <span class="fu">c</span>(<span class="st">"var2"</span>, <span class="st">"var2.item"</span>), </span>
+<span id="cb37-52"><a href="#cb37-52" aria-hidden="true" tabindex="-1"></a>                 <span class="at">names_pattern =</span> <span class="st">"(.*?)</span><span class="sc">\\</span><span class="st">.(.*)"</span>, <span class="at">values_to =</span> <span class="st">"p.value"</span>)</span>
+<span id="cb37-53"><a href="#cb37-53" aria-hidden="true" tabindex="-1"></a>  <span class="fu">return</span>(pij.df)</span>
+<span id="cb37-54"><a href="#cb37-54" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb37-55"><a href="#cb37-55" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb37-56"><a href="#cb37-56" aria-hidden="true" tabindex="-1"></a><span class="co"># Creates data frame containing p-values for each pair of items for all mrcvs, pairwise</span></span>
+<span id="cb37-57"><a href="#cb37-57" aria-hidden="true" tabindex="-1"></a><span class="co"># bfdata: should be in binary/logical observation format</span></span>
+<span id="cb37-58"><a href="#cb37-58" aria-hidden="true" tabindex="-1"></a><span class="co"># m.fields: string vector, listing mrcv variables</span></span>
+<span id="cb37-59"><a href="#cb37-59" aria-hidden="true" tabindex="-1"></a><span class="co"># s.fields: string vector, listing single-choice variables (to make sure to exclude them)</span></span>
+<span id="cb37-60"><a href="#cb37-60" aria-hidden="true" tabindex="-1"></a><span class="co"># mrcv.test.type = see mrcv::MI.test()</span></span>
+<span id="cb37-61"><a href="#cb37-61" aria-hidden="true" tabindex="-1"></a>find_all_mrcv_item_inds <span class="ot">&lt;-</span> <span class="cf">function</span>(bfdata, m.fields, s.fields, <span class="at">mrcv.test.type =</span> <span class="st">"bon"</span>){</span>
+<span id="cb37-62"><a href="#cb37-62" aria-hidden="true" tabindex="-1"></a>  allpij.df <span class="ot">&lt;-</span> <span class="fu">data.frame</span>()</span>
+<span id="cb37-63"><a href="#cb37-63" aria-hidden="true" tabindex="-1"></a>  field.pairs <span class="ot">&lt;-</span>  <span class="fu">combn</span>(m.fields, <span class="dv">2</span>)</span>
+<span id="cb37-64"><a href="#cb37-64" aria-hidden="true" tabindex="-1"></a>  <span class="cf">for</span>(i <span class="cf">in</span> <span class="dv">1</span><span class="sc">:</span><span class="fu">dim</span>(field.pairs)[<span class="dv">2</span>]){</span>
+<span id="cb37-65"><a href="#cb37-65" aria-hidden="true" tabindex="-1"></a>    pair <span class="ot">&lt;-</span> field.pairs[,i]</span>
+<span id="cb37-66"><a href="#cb37-66" aria-hidden="true" tabindex="-1"></a>    pair.pij.df <span class="ot">&lt;-</span> <span class="fu">bf_mrcv_item_inds</span>(bfdata, pair, s.fields, mrcv.test.type)</span>
+<span id="cb37-67"><a href="#cb37-67" aria-hidden="true" tabindex="-1"></a>    allpij.df <span class="ot">&lt;-</span> allpij.df <span class="sc">|&gt;</span> <span class="fu">rbind</span>(pair.pij.df)</span>
+<span id="cb37-68"><a href="#cb37-68" aria-hidden="true" tabindex="-1"></a>  }</span>
+<span id="cb37-69"><a href="#cb37-69" aria-hidden="true" tabindex="-1"></a>  allpij.df <span class="ot">&lt;-</span> allpij.df <span class="sc">|&gt;</span> <span class="fu">mutate</span>(<span class="at">var1 =</span> <span class="fu">fct</span>(var1, <span class="at">levels =</span> fields.multi),</span>
+<span id="cb37-70"><a href="#cb37-70" aria-hidden="true" tabindex="-1"></a>                                   <span class="at">var2 =</span> <span class="fu">fct</span>(var2, <span class="at">levels =</span> fields.multi))</span>
+<span id="cb37-71"><a href="#cb37-71" aria-hidden="true" tabindex="-1"></a>  <span class="fu">return</span>(allpij.df)</span>
+<span id="cb37-72"><a href="#cb37-72" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<ul>
+<li>Model variable selection code in 4_urban-ipbes-logistic.R. Most notably:</li>
+</ul>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb38"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb38-1"><a href="#cb38-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Creates a table to help select model terms, as in Agresti chapter 5. Contains</span></span>
+<span id="cb38-2"><a href="#cb38-2" aria-hidden="true" tabindex="-1"></a><span class="co"># various glm attributes of interest, including comparison to a nested model</span></span>
+<span id="cb38-3"><a href="#cb38-3" aria-hidden="true" tabindex="-1"></a><span class="co"># dat: data we want to model</span></span>
+<span id="cb38-4"><a href="#cb38-4" aria-hidden="true" tabindex="-1"></a><span class="co"># formulas: named vector of strings containing model formulas (for glm)</span></span>
+<span id="cb38-5"><a href="#cb38-5" aria-hidden="true" tabindex="-1"></a><span class="co"># compare.name: string, model deviance will be compared to. Must be one of the names</span></span>
+<span id="cb38-6"><a href="#cb38-6" aria-hidden="true" tabindex="-1"></a><span class="co"># of the formulas vector</span></span>
+<span id="cb38-7"><a href="#cb38-7" aria-hidden="true" tabindex="-1"></a><span class="co"># dist.family: string, see "family" argument of glm()</span></span>
+<span id="cb38-8"><a href="#cb38-8" aria-hidden="true" tabindex="-1"></a>make_selection_table <span class="ot">&lt;-</span> <span class="cf">function</span>(dat, formulas, compare.name, <span class="at">dist.family =</span> <span class="st">"binomial"</span>){</span>
+<span id="cb38-9"><a href="#cb38-9" aria-hidden="true" tabindex="-1"></a>  varselect <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(formulas) <span class="sc">|&gt;</span> </span>
+<span id="cb38-10"><a href="#cb38-10" aria-hidden="true" tabindex="-1"></a>    <span class="fu">rownames_to_column</span>(<span class="at">var =</span> <span class="st">"Variables"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb38-11"><a href="#cb38-11" aria-hidden="true" tabindex="-1"></a>    <span class="fu">mutate</span>(<span class="at">formula =</span> formulas, <span class="at">.keep =</span> <span class="st">"unused"</span>) <span class="sc">|&gt;</span> </span>
+<span id="cb38-12"><a href="#cb38-12" aria-hidden="true" tabindex="-1"></a>    <span class="fu">as_tibble</span>() <span class="sc">|&gt;</span> <span class="fu">rowwise</span>() </span>
+<span id="cb38-13"><a href="#cb38-13" aria-hidden="true" tabindex="-1"></a>  </span>
+<span id="cb38-14"><a href="#cb38-14" aria-hidden="true" tabindex="-1"></a>  varselect <span class="ot">&lt;-</span> varselect <span class="sc">|&gt;</span></span>
+<span id="cb38-15"><a href="#cb38-15" aria-hidden="true" tabindex="-1"></a>    <span class="fu">mutate</span>(<span class="at">model =</span> <span class="fu">list</span>(<span class="fu">glm</span>(formula, <span class="at">family =</span> dist.family, <span class="at">data =</span> dat))) <span class="sc">|&gt;</span></span>
+<span id="cb38-16"><a href="#cb38-16" aria-hidden="true" tabindex="-1"></a>    <span class="fu">mutate</span>(<span class="at">Deviance =</span> model<span class="sc">$</span>deviance, <span class="at">df =</span> model<span class="sc">$</span>df.residual, <span class="at">AIC =</span> model<span class="sc">$</span>aic) <span class="sc">|&gt;</span> <span class="fu">ungroup</span>()</span>
+<span id="cb38-17"><a href="#cb38-17" aria-hidden="true" tabindex="-1"></a>  </span>
+<span id="cb38-18"><a href="#cb38-18" aria-hidden="true" tabindex="-1"></a>  compare_dev <span class="ot">&lt;-</span> varselect <span class="sc">|&gt;</span> <span class="fu">filter</span>(Variables <span class="sc">==</span> compare.name) <span class="sc">|&gt;</span> <span class="fu">select</span>(Deviance) <span class="sc">|&gt;</span> </span>
+<span id="cb38-19"><a href="#cb38-19" aria-hidden="true" tabindex="-1"></a>    <span class="fu">unlist</span>()</span>
+<span id="cb38-20"><a href="#cb38-20" aria-hidden="true" tabindex="-1"></a>  </span>
+<span id="cb38-21"><a href="#cb38-21" aria-hidden="true" tabindex="-1"></a>  compare_df <span class="ot">&lt;-</span> varselect <span class="sc">|&gt;</span> <span class="fu">filter</span>(Variables <span class="sc">==</span> compare.name) <span class="sc">|&gt;</span> <span class="fu">select</span>(df) <span class="sc">|&gt;</span> </span>
+<span id="cb38-22"><a href="#cb38-22" aria-hidden="true" tabindex="-1"></a>    <span class="fu">unlist</span>()</span>
+<span id="cb38-23"><a href="#cb38-23" aria-hidden="true" tabindex="-1"></a>  </span>
+<span id="cb38-24"><a href="#cb38-24" aria-hidden="true" tabindex="-1"></a>  varselect <span class="ot">&lt;-</span> varselect <span class="sc">|&gt;</span> </span>
+<span id="cb38-25"><a href="#cb38-25" aria-hidden="true" tabindex="-1"></a>    <span class="fu">mutate</span>(<span class="at">compare.to =</span> compare.name, <span class="at">dev.diff =</span> compare_dev <span class="sc">-</span> Deviance,</span>
+<span id="cb38-26"><a href="#cb38-26" aria-hidden="true" tabindex="-1"></a>           <span class="at">df.diff =</span> compare_df <span class="sc">-</span> df,</span>
+<span id="cb38-27"><a href="#cb38-27" aria-hidden="true" tabindex="-1"></a>           <span class="at">p.diff =</span> <span class="fu">pchisq</span>(dev.diff, df.diff, <span class="at">lower.tail =</span> <span class="cn">FALSE</span>))</span>
+<span id="cb38-28"><a href="#cb38-28" aria-hidden="true" tabindex="-1"></a>  </span>
+<span id="cb38-29"><a href="#cb38-29" aria-hidden="true" tabindex="-1"></a>  <span class="fu">return</span>(varselect)</span>
+<span id="cb38-30"><a href="#cb38-30" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
 </section>
 </section>
 
