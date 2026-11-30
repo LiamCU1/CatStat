@@ -205,9 +205,9 @@ Caused by warning in `chisq.test()`:
 <p>Using the Holm adjustment on the p-values, we find 11 statistically significant relationships between variables. We can supplement our view of those relationships by looking at the significant relationships between items from the MI.tests.</p>
 <table class="caption-top table">
 <colgroup>
-<col style="width: 15%">
-<col style="width: 15%">
-<col style="width: 69%">
+<col style="width: 19%">
+<col style="width: 19%">
+<col style="width: 61%">
 </colgroup>
 <thead>
 <tr class="header">
@@ -385,7 +385,7 @@ Attaching package: 'car'</code></pre>
 3 scale.5TRUE    1.05      0.585      1.79 0.0731    </code></pre>
 </div>
 </div>
-<p>We see that the presence of an urban ecosystem in the case decreases the log odds of that case being exploratory by 1.69, increasing the odds by ~5.4. The case operating at the scale of a medium country increases the log odds by ~1, increasing the odds by ~2.9.</p>
+<p>We see that the presence of an urban ecosystem in the case decreases the log odds of that case being exploratory by 1.69, decreasing the odds by ~5.4. The case operating at the scale of a medium country increases the log odds by ~1, increasing the odds by ~2.9.</p>
 </section>
 <section id="visualizations" class="level3">
 <h3 class="anchored" data-anchor-id="visualizations">Visualizations</h3>
@@ -558,6 +558,468 @@ Attaching package: 'car'</code></pre>
 <span id="cb38-28"><a href="#cb38-28" aria-hidden="true" tabindex="-1"></a>  </span>
 <span id="cb38-29"><a href="#cb38-29" aria-hidden="true" tabindex="-1"></a>  <span class="fu">return</span>(varselect)</span>
 <span id="cb38-30"><a href="#cb38-30" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</section>
+</section>
+<section id="topic-4-loglinear-regression" class="level2">
+<h2 class="anchored" data-anchor-id="topic-4-loglinear-regression">Topic 4: Loglinear regression</h2>
+<section id="what-i-did-1" class="level3">
+<h3 class="anchored" data-anchor-id="what-i-did-1">What I did</h3>
+<p><strong>Question 1:</strong> Exploratory, urban, scale.max</p>
+<p>For this question, I’m using the same (non-MRCV) variables that I tried for my logistic regression - I want to demonstrate using R’s base loglinear regression.</p>
+<p>Let’s pretend we didn’t see the results of my model selection process in the last Topic. My hypothesis is that eco.urban and ipbes_type.exploratory are independent (conditional on scale). We know that urban cases in this data set are less likely to be exploratory type than non-urban cases, but I want to see if that relationship holds when we account for scale: perhaps the pattern we see emerges because many urban cases are smaller in scale (e.g.&nbsp;city-scale), and these smaller-scale cases are more likely to be target seeking (and not exploratory) because they’re more likely to work with defined actor groups with defined problem frames.</p>
+<p>We can represent this model as (U, Sm, E, USm, SmE), in which U = eco.urban, Sm = maximum scale, and E = Exploratory. The independence graph would look like this:</p>
+<p>U —— Sm —— E</p>
+<p>We could also try the model in which every variable is conditionally independent of every other (USm, SmE, UE), in which the independence graph looks like:</p>
+<p>Sm</p>
+<p>/<br>
+</p>
+<p>U ——— E</p>
+<p>If we’ve limited the data set to only these three variables, then this homogeneous association model is distinguished from the saturated model only by the lack of the three-factor term USmE. When we use the <code>genloglin</code> function from MRCV for the next question, I think we’ll need to limit the data set in that way to reduce memory requirements (otherwise R might crash because it needs to allocate several thousand gigabytes worth of vector). For parity, I will also limit the variables for this straightforward (base R) loglinear regression.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb39"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb39-1"><a href="#cb39-1" aria-hidden="true" tabindex="-1"></a><span class="fu">source</span>(<span class="st">"5_loglin_setup.R"</span>)</span>
+<span id="cb39-2"><a href="#cb39-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb39-3"><a href="#cb39-3" aria-hidden="true" tabindex="-1"></a>q1.vars <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">"ipbes_type.explore"</span>, <span class="st">"eco.urban"</span>, <span class="st">"scale.max"</span>)</span>
+<span id="cb39-4"><a href="#cb39-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb39-5"><a href="#cb39-5" aria-hidden="true" tabindex="-1"></a>bf.ct<span class="fl">.1</span> <span class="ot">&lt;-</span> bf.bin <span class="sc">|&gt;</span> <span class="fu">select</span>(<span class="fu">starts_with</span>(q1.vars)) <span class="sc">|&gt;</span> <span class="fu">cases_to_counts</span>(q1.vars)</span>
+<span id="cb39-6"><a href="#cb39-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb39-7"><a href="#cb39-7" aria-hidden="true" tabindex="-1"></a>U <span class="ot">&lt;-</span> bf.ct<span class="fl">.1</span><span class="sc">$</span>eco.urban</span>
+<span id="cb39-8"><a href="#cb39-8" aria-hidden="true" tabindex="-1"></a>Sm <span class="ot">&lt;-</span> bf.ct<span class="fl">.1</span><span class="sc">$</span>scale.max</span>
+<span id="cb39-9"><a href="#cb39-9" aria-hidden="true" tabindex="-1"></a>E <span class="ot">&lt;-</span> bf.ct<span class="fl">.1</span><span class="sc">$</span>ipbes_type.explore</span>
+<span id="cb39-10"><a href="#cb39-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb39-11"><a href="#cb39-11" aria-hidden="true" tabindex="-1"></a>q1.fit<span class="fl">.1</span> <span class="ot">&lt;-</span> <span class="fu">glm</span>(count <span class="sc">~</span> U <span class="sc">+</span> Sm <span class="sc">+</span> E <span class="sc">+</span> U<span class="sc">:</span>Sm <span class="sc">+</span> Sm<span class="sc">:</span>E, </span>
+<span id="cb39-12"><a href="#cb39-12" aria-hidden="true" tabindex="-1"></a>                <span class="at">family =</span> poisson, <span class="at">data =</span> bf.ct<span class="fl">.1</span>)</span>
+<span id="cb39-13"><a href="#cb39-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb39-14"><a href="#cb39-14" aria-hidden="true" tabindex="-1"></a>q1.<span class="fl">1.</span>p <span class="ot">&lt;-</span> <span class="fu">pchisq</span>(q1.fit<span class="fl">.1</span><span class="sc">$</span>deviance, q1.fit<span class="fl">.1</span><span class="sc">$</span>df.residual, <span class="at">lower.tail =</span> <span class="cn">FALSE</span>)</span>
+<span id="cb39-15"><a href="#cb39-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb39-16"><a href="#cb39-16" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb39-17"><a href="#cb39-17" aria-hidden="true" tabindex="-1"></a><span class="fu">summary</span>(q1.fit<span class="fl">.1</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>
+Call:
+glm(formula = count ~ U + Sm + E + U:Sm + Sm:E, family = poisson, 
+    data = bf.ct.1)
+
+Coefficients:
+              Estimate Std. Error z value Pr(&gt;|z|)    
+(Intercept)  2.778e-14  8.165e-01   0.000 1.000000    
+U1          -8.188e-16  8.165e-01   0.000 1.000000    
+Sm2          1.718e+00  8.984e-01   1.912 0.055883 .  
+Sm3          2.785e+00  8.455e-01   3.294 0.000988 ***
+Sm4          1.696e+00  9.016e-01   1.882 0.059890 .  
+Sm5          1.130e+00  9.466e-01   1.194 0.232612    
+Sm6          6.931e-01  1.027e+00   0.675 0.499892    
+Sm7          1.157e+00  9.584e-01   1.208 0.227187    
+E1           6.931e-01  8.660e-01   0.800 0.423492    
+U1:Sm2      -4.855e-01  9.320e-01  -0.521 0.602408    
+U1:Sm3      -4.055e-01  8.580e-01  -0.473 0.636508    
+U1:Sm4      -7.621e-01  9.361e-01  -0.814 0.415526    
+U1:Sm5      -4.855e-01  9.320e-01  -0.521 0.602408    
+U1:Sm6       6.931e-01  1.080e+00   0.642 0.521049    
+U1:Sm7      -5.596e-01  1.029e+00  -0.544 0.586669    
+Sm2:E1      -4.055e-01  9.718e-01  -0.417 0.676517    
+Sm3:E1      -4.925e-01  9.041e-01  -0.545 0.585937    
+Sm4:E1      -1.335e-01  9.728e-01  -0.137 0.890826    
+Sm5:E1       4.700e-01  1.006e+00   0.467 0.640433    
+Sm6:E1      -1.386e+00  1.118e+00  -1.240 0.214998    
+Sm7:E1      -5.108e-01  1.057e+00  -0.483 0.628808    
+---
+Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+
+(Dispersion parameter for poisson family taken to be 1)
+
+    Null deviance: 123.609  on 27  degrees of freedom
+Residual deviance:  25.972  on  7  degrees of freedom
+AIC: 155.46
+
+Number of Fisher Scoring iterations: 6</code></pre>
+</div>
+</div>
+<p>Agresti indicates that it’s inappropriate to interpret the main effects parameters when the model includes higher-order parameters (pg. 197), so I’ll note the main-effect significance of some items of scale without trying to say what, exactly, that means. For now, I’ll just note that the deviance (~26) is well above the critical value for a chi-squared distribution with df = 7, indicating that this model doesn’t fit very well.</p>
+<p>Note that the actual count values are often rather small in this data, because the data is being split 7 * 2 * 2 ways. That may be part of the reason for the proportionally large standard errors in this model. I’ll need to look deeper into strategies for sparse data to tackle questions like this with any real statistical power.</p>
+<p>To find where (i.e.&nbsp;in which contingency table cells) the lack of fit originates, my best option is to visualize the residuals (which compare the actual counts in the data to the model’s “fitted” count values). See the results below.</p>
+<p>Let’s see if adding the missing 2-way association term fixes the lack of fit.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb41"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb41-1"><a href="#cb41-1" aria-hidden="true" tabindex="-1"></a>q1.fit<span class="fl">.2</span> <span class="ot">&lt;-</span> <span class="fu">glm</span>(count <span class="sc">~</span> U <span class="sc">+</span> Sm <span class="sc">+</span> E <span class="sc">+</span> U<span class="sc">:</span>Sm <span class="sc">+</span> Sm<span class="sc">:</span>E <span class="sc">+</span> U<span class="sc">:</span>E, </span>
+<span id="cb41-2"><a href="#cb41-2" aria-hidden="true" tabindex="-1"></a>                <span class="at">family =</span> poisson, <span class="at">data =</span> bf.ct<span class="fl">.1</span>)</span>
+<span id="cb41-3"><a href="#cb41-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb41-4"><a href="#cb41-4" aria-hidden="true" tabindex="-1"></a>q1.<span class="fl">2.</span>p <span class="ot">&lt;-</span> <span class="fu">pchisq</span>(q1.fit<span class="fl">.2</span><span class="sc">$</span>deviance, q1.fit<span class="fl">.2</span><span class="sc">$</span>df.residual, <span class="at">lower.tail =</span> <span class="cn">FALSE</span>)</span>
+<span id="cb41-5"><a href="#cb41-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb41-6"><a href="#cb41-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb41-7"><a href="#cb41-7" aria-hidden="true" tabindex="-1"></a><span class="fu">summary</span>(q1.fit<span class="fl">.2</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>
+Call:
+glm(formula = count ~ U + Sm + E + U:Sm + Sm:E + U:E, family = poisson, 
+    data = bf.ct.1)
+
+Coefficients:
+            Estimate Std. Error z value Pr(&gt;|z|)    
+(Intercept)  -0.7452     0.9961  -0.748  0.45440    
+U1            1.1675     0.9200   1.269  0.20443    
+Sm2           2.0219     1.0756   1.880  0.06014 .  
+Sm3           3.0880     1.0136   3.047  0.00232 ** 
+Sm4           2.0186     1.0769   1.874  0.06088 .  
+Sm5           1.1926     1.1220   1.063  0.28783    
+Sm6           0.9569     1.2215   0.783  0.43338    
+Sm7           1.5145     1.1455   1.322  0.18613    
+E1            1.6716     0.9643   1.733  0.08302 .  
+U1:Sm2       -0.7548     1.0100  -0.747  0.45486    
+U1:Sm3       -0.7014     0.9297  -0.754  0.45058    
+U1:Sm4       -0.9530     1.0122  -0.942  0.34643    
+U1:Sm5       -0.3805     1.0021  -0.380  0.70413    
+U1:Sm6        0.1820     1.1709   0.155  0.87650    
+U1:Sm7       -0.8924     1.1170  -0.799  0.42436    
+Sm2:E1       -0.7059     1.0531  -0.670  0.50266    
+Sm3:E1       -0.7722     0.9789  -0.789  0.43023    
+Sm4:E1       -0.5090     1.0540  -0.483  0.62918    
+Sm5:E1        0.3178     1.0819   0.294  0.76895    
+Sm6:E1       -1.3156     1.2068  -1.090  0.27565    
+Sm7:E1       -0.8636     1.1464  -0.753  0.45125    
+U1:E1        -1.7054     0.3751  -4.547 5.45e-06 ***
+---
+Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+
+(Dispersion parameter for poisson family taken to be 1)
+
+    Null deviance: 123.6091  on 27  degrees of freedom
+Residual deviance:   3.4844  on  6  degrees of freedom
+AIC: 134.97
+
+Number of Fisher Scoring iterations: 5</code></pre>
+</div>
+</div>
+<p>A deviance of 3.5 with 6 degrees of freedom is well within the critical value. We see that the largest magnitude of the parameters describes the U:E interaction. If I understand correctly, the parameter corresponds to the conditional log odds ratio for U and E at each level of Sm. Within this model, the odds of a case being exploratory decrease by a factor of <code>1/exp(-1.7054)</code> ~ 5.5 when the case involves urban ecosystems.</p>
+<p>Let’s do a likelihood ratio test to compare the fits of our two models</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb43"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb43-1"><a href="#cb43-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Using the base R "anova" function to compare two models.</span></span>
+<span id="cb43-2"><a href="#cb43-2" aria-hidden="true" tabindex="-1"></a><span class="fu">anova</span>(q1.fit<span class="fl">.1</span>, q1.fit<span class="fl">.2</span>, <span class="at">test =</span> <span class="st">"LRT"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Analysis of Deviance Table
+
+Model 1: count ~ U + Sm + E + U:Sm + Sm:E
+Model 2: count ~ U + Sm + E + U:Sm + Sm:E + U:E
+  Resid. Df Resid. Dev Df Deviance  Pr(&gt;Chi)    
+1         7    25.9718                          
+2         6     3.4844  1   22.487 2.115e-06 ***
+---
+Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1</code></pre>
+</div>
+</div>
+<p>We see that the homogeneous association model decreases the deviance by ~ 22.5, which is an extremely significant change.</p>
+<p>For fun, let’s also see how significant the changes in deviance are if we remove some of the other associations from the homogeneous model.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb45"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb45-1"><a href="#cb45-1" aria-hidden="true" tabindex="-1"></a><span class="co"># using the car package's "Anova" function to compare one model to its simpler nested models</span></span>
+<span id="cb45-2"><a href="#cb45-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb45-3"><a href="#cb45-3" aria-hidden="true" tabindex="-1"></a>car<span class="sc">::</span><span class="fu">Anova</span>(q1.fit<span class="fl">.2</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Analysis of Deviance Table (Type II tests)
+
+Response: count
+     LR Chisq Df Pr(&gt;Chisq)    
+U       6.041  1    0.01398 *  
+Sm     77.454  6  1.198e-14 ***
+E       4.530  1    0.03332 *  
+U:Sm    2.675  6    0.84839    
+Sm:E    5.079  6    0.53374    
+U:E    22.487  1  2.115e-06 ***
+---
+Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1</code></pre>
+</div>
+</div>
+<p>Here we see that the likelihood ratios are much smaller when comparing the homogeneous models with models that remove the other 2-way associations (USm and SmE). It appears that the association between eco.urban and ipbes_type.explore is the most important among these 3 variables.</p>
+<p>My hypothesis was that eco.urban and ipbes_type.explore are independent, conditional on scale. It appears that this hypothesis is not supported by this data. Instead, it appears that homogeneous association is a better model for these variables, in which the conditional odds ratio between eco.urban and ipbes_type.explore is constant across levels of scale.max, but it is not equal to 1.</p>
+<p><strong>Question 2</strong>: IPBES type, method, scale.max</p>
+<p>For my next question, I want to understand the relationship between the IPBES type and the methods. If possible, I want to see if this relationship changes for cases exploring different scales.</p>
+<p>This question will require use of the MRCV package’s <code>genloglin</code> function. I’m going to try to formulate my hypotheses in the language of that function’s generic formulas.</p>
+<p>Between only IPBES type and methods, I hypothesize that the odds ratios within the 2x2 tables (containing pairwise counts for the items of each variable) that make up the item-response table will vary across the IPBES types. This is the IPBES-main-effects model.</p>
+<p>Let’s say W is IPBES type (so wi refers to the IPBES type items) and Y is methods (so yj refers to the method items). We can describe this model as a <code>genloglin</code> formula like so:</p>
+<p><code>count ~ -1 + W:Y + wi %in% W:Y + yj %in% W:Y + wi:yj + wi:yj %in% W</code></p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb47"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb47-1"><a href="#cb47-1" aria-hidden="true" tabindex="-1"></a>q2.vars<span class="fl">.1</span> <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">"ipbes_type"</span>, <span class="st">"methods"</span>)</span>
+<span id="cb47-2"><a href="#cb47-2" aria-hidden="true" tabindex="-1"></a>q2.colnum<span class="fl">.1</span> <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">4</span>,<span class="dv">7</span>)</span>
+<span id="cb47-3"><a href="#cb47-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb47-4"><a href="#cb47-4" aria-hidden="true" tabindex="-1"></a><span class="co"># Should keep in case format for MRCV package functions</span></span>
+<span id="cb47-5"><a href="#cb47-5" aria-hidden="true" tabindex="-1"></a>q2.df<span class="fl">.1</span> <span class="ot">&lt;-</span> bf.bin <span class="sc">|&gt;</span> <span class="fu">select</span>(<span class="fu">starts_with</span>(q2.vars<span class="fl">.1</span>))</span>
+<span id="cb47-6"><a href="#cb47-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb47-7"><a href="#cb47-7" aria-hidden="true" tabindex="-1"></a>q2.formula<span class="fl">.1</span> <span class="ot">&lt;-</span> count <span class="sc">~</span> <span class="sc">-</span><span class="dv">1</span> <span class="sc">+</span> W<span class="sc">:</span>Y <span class="sc">+</span> wi <span class="sc">%in%</span> W<span class="sc">:</span>Y <span class="sc">+</span> yj <span class="sc">%in%</span> W<span class="sc">:</span>Y <span class="sc">+</span> wi<span class="sc">:</span>yj <span class="sc">+</span> wi<span class="sc">:</span>yj <span class="sc">%in%</span> W</span>
+<span id="cb47-8"><a href="#cb47-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb47-9"><a href="#cb47-9" aria-hidden="true" tabindex="-1"></a>q2.fit<span class="fl">.1</span> <span class="ot">&lt;-</span> q2.df<span class="fl">.1</span> <span class="sc">|&gt;</span> MRCV<span class="sc">::</span><span class="fu">genloglin</span>(<span class="at">I =</span> q2.colnum<span class="fl">.1</span>[<span class="dv">1</span>], <span class="at">J =</span> q2.colnum<span class="fl">.1</span>[<span class="dv">2</span>], <span class="at">model =</span> q2.formula<span class="fl">.1</span>, <span class="at">boot =</span> <span class="cn">FALSE</span>)</span>
+<span id="cb47-10"><a href="#cb47-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb47-11"><a href="#cb47-11" aria-hidden="true" tabindex="-1"></a><span class="fu">summary</span>(q2.fit<span class="fl">.1</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>
+Call:
+"glm(formula = count ~ -1 + W:Y + wi %in% W:Y + yj %in% W:Y + wi:yj + wi:yj %in% W , family = poisson(link = log), data = model.data)"
+
+Deviance Residuals: 
+     Min        1Q    Median        3Q       Max  
+-2.29650  -0.38998   0.00001   0.35501   2.04800  
+
+Coefficients:
+                                         Estimate    RS SE z value Pr(&gt;|z|)    
+Wipbes_type.explore:Ymethods.art          3.74976  0.11302  33.178  &lt; 2e-16 ***
+Wipbes_type.policy:Ymethods.art           4.29735  0.07092  60.596  &lt; 2e-16 ***
+Wipbes_type.retro:Ymethods.art            4.56331  0.06241  73.121  &lt; 2e-16 ***
+Wipbes_type.target:Ymethods.art           3.91681  0.11493  34.079  &lt; 2e-16 ***
+Wipbes_type.explore:Ymethods.desktop      3.75892  0.11638  32.299  &lt; 2e-16 ***
+Wipbes_type.policy:Ymethods.desktop       4.30749  0.08243  52.256  &lt; 2e-16 ***
+Wipbes_type.retro:Ymethods.desktop        4.57855  0.06268  73.045  &lt; 2e-16 ***
+Wipbes_type.target:Ymethods.desktop       3.92738  0.09900  39.671  &lt; 2e-16 ***
+Wipbes_type.explore:Ymethods.game         4.09879  0.09937  41.250  &lt; 2e-16 ***
+Wipbes_type.policy:Ymethods.game          4.69078  0.05057  92.750  &lt; 2e-16 ***
+Wipbes_type.retro:Ymethods.game           4.96075  0.02442 203.139  &lt; 2e-16 ***
+Wipbes_type.target:Ymethods.game          4.33398  0.08172  53.037  &lt; 2e-16 ***
+Wipbes_type.explore:Ymethods.mapping      3.82862  0.11069  34.588  &lt; 2e-16 ***
+Wipbes_type.policy:Ymethods.mapping       4.38509  0.07879  55.657  &lt; 2e-16 ***
+Wipbes_type.retro:Ymethods.mapping        4.65377  0.05566  83.604  &lt; 2e-16 ***
+Wipbes_type.target:Ymethods.mapping       4.00840  0.09564  41.913  &lt; 2e-16 ***
+Wipbes_type.explore:Ymethods.model        3.73112  0.11937  31.256  &lt; 2e-16 ***
+Wipbes_type.policy:Ymethods.model         4.27673  0.08452  50.599  &lt; 2e-16 ***
+Wipbes_type.retro:Ymethods.model          4.54484  0.06453  70.435  &lt; 2e-16 ***
+Wipbes_type.target:Ymethods.model         3.89533  0.09952  39.143  &lt; 2e-16 ***
+Wipbes_type.explore:Ymethods.survey       3.64141  0.12328  29.539  &lt; 2e-16 ***
+Wipbes_type.policy:Ymethods.survey        4.17818  0.08640  48.358  &lt; 2e-16 ***
+Wipbes_type.retro:Ymethods.survey         4.44942  0.07297  60.978  &lt; 2e-16 ***
+Wipbes_type.target:Ymethods.survey        3.79293  0.10293  36.851  &lt; 2e-16 ***
+Wipbes_type.explore:Ymethods.workshop     2.34651  0.20699  11.336  &lt; 2e-16 ***
+Wipbes_type.policy:Ymethods.workshop      2.82171  0.19922  14.164  &lt; 2e-16 ***
+Wipbes_type.retro:Ymethods.workshop       3.10566  0.19347  16.052  &lt; 2e-16 ***
+Wipbes_type.target:Ymethods.workshop      2.40889  0.23819  10.113  &lt; 2e-16 ***
+wi:yj                                     0.29378  0.13767   2.134 0.032841 *  
+Wipbes_type.explore:Ymethods.art:wi       0.24824  0.17350   1.431 0.152506    
+Wipbes_type.policy:Ymethods.art:wi       -1.14054  0.19791  -5.763 8.26e-09 ***
+Wipbes_type.retro:Ymethods.art:wi        -4.46820  0.58692  -7.613 2.69e-14 ***
+Wipbes_type.target:Ymethods.art:wi       -0.07177  0.17181  -0.418 0.676135    
+Wipbes_type.explore:Ymethods.desktop:wi   0.25019  0.17228   1.452 0.146453    
+Wipbes_type.policy:Ymethods.desktop:wi   -1.14009  0.19676  -5.794 6.86e-09 ***
+Wipbes_type.retro:Ymethods.desktop:wi    -4.45909  0.57760  -7.720 1.15e-14 ***
+Wipbes_type.target:Ymethods.desktop:wi   -0.07243  0.17030  -0.425 0.670603    
+Wipbes_type.explore:Ymethods.game:wi      0.34071  0.16603   2.052 0.040161 *  
+Wipbes_type.policy:Ymethods.game:wi      -1.10555  0.18776  -5.888 3.91e-09 ***
+Wipbes_type.retro:Ymethods.game:wi       -4.12791  0.56704  -7.280 3.34e-13 ***
+Wipbes_type.target:Ymethods.game:wi      -0.10347  0.16369  -0.632 0.527304    
+Wipbes_type.explore:Ymethods.mapping:wi   0.26574  0.17094   1.555 0.120052    
+Wipbes_type.policy:Ymethods.mapping:wi   -1.13647  0.19456  -5.841 5.18e-09 ***
+Wipbes_type.retro:Ymethods.mapping:wi    -4.63376  0.70783  -6.546 5.89e-11 ***
+Wipbes_type.target:Ymethods.mapping:wi   -0.07772  0.16843  -0.461 0.644485    
+Wipbes_type.explore:Ymethods.model:wi     0.24434  0.17269   1.415 0.157102    
+Wipbes_type.policy:Ymethods.model:wi     -1.14145  0.19761  -5.776 7.64e-09 ***
+Wipbes_type.retro:Ymethods.model:wi      -4.70210  0.71493  -6.577 4.80e-11 ***
+Wipbes_type.target:Ymethods.model:wi     -0.07045  0.17102  -0.412 0.680384    
+Wipbes_type.explore:Ymethods.survey:wi    0.22676  0.17558   1.291 0.196544    
+Wipbes_type.policy:Ymethods.survey:wi    -1.14550  0.20076  -5.706 1.16e-08 ***
+Wipbes_type.retro:Ymethods.survey:wi     -4.52988  0.58903  -7.690 1.47e-14 ***
+Wipbes_type.target:Ymethods.survey:wi    -0.06450  0.17354  -0.372 0.710145    
+Wipbes_type.explore:Ymethods.workshop:wi  0.10027  0.20500   0.489 0.624769    
+Wipbes_type.policy:Ymethods.workshop:wi  -1.17412  0.22933  -5.120 3.06e-07 ***
+Wipbes_type.retro:Ymethods.workshop:wi   -4.84216  0.64920  -7.459 8.75e-14 ***
+Wipbes_type.target:Ymethods.workshop:wi  -0.02212  0.20308  -0.109 0.913271    
+Wipbes_type.explore:Ymethods.art:yj      -0.77991  0.19456  -4.009 6.11e-05 ***
+Wipbes_type.policy:Ymethods.art:yj       -0.62116  0.17850  -3.480 0.000501 ***
+Wipbes_type.retro:Ymethods.art:yj        -0.61015  0.17210  -3.545 0.000392 ***
+Wipbes_type.target:Ymethods.art:yj       -0.55781  0.17419  -3.202 0.001363 ** 
+Wipbes_type.explore:Ymethods.desktop:yj  -0.80935  0.19047  -4.249 2.15e-05 ***
+Wipbes_type.policy:Ymethods.desktop:yj   -0.65047  0.18008  -3.612 0.000304 ***
+Wipbes_type.retro:Ymethods.desktop:yj    -0.65407  0.17122  -3.820 0.000133 ***
+Wipbes_type.target:Ymethods.desktop:yj   -0.58713  0.18239  -3.219 0.001286 ** 
+Wipbes_type.explore:Ymethods.game:yj     -3.54925  0.45545  -7.793 6.66e-15 ***
+Wipbes_type.policy:Ymethods.game:yj      -3.28917  0.42247  -7.786 6.88e-15 ***
+Wipbes_type.retro:Ymethods.game:yj       -3.29307  0.41717  -7.894 2.89e-15 ***
+Wipbes_type.target:Ymethods.game:yj      -3.32147  0.45477  -7.304 2.80e-13 ***
+Wipbes_type.explore:Ymethods.mapping:yj  -1.05597  0.19282  -5.476 4.34e-08 ***
+Wipbes_type.policy:Ymethods.mapping:yj   -0.89604  0.18150  -4.937 7.94e-07 ***
+Wipbes_type.retro:Ymethods.mapping:yj    -0.89210  0.17928  -4.976 6.49e-07 ***
+Wipbes_type.target:Ymethods.mapping:yj   -0.83279  0.19134  -4.352 1.35e-05 ***
+Wipbes_type.explore:Ymethods.model:yj    -0.72176  0.18021  -4.005 6.20e-05 ***
+Wipbes_type.policy:Ymethods.model:yj     -0.56328  0.17648  -3.192 0.001415 ** 
+Wipbes_type.retro:Ymethods.model:yj      -0.55856  0.16951  -3.295 0.000984 ***
+Wipbes_type.target:Ymethods.model:yj     -0.49990  0.18785  -2.661 0.007787 ** 
+Wipbes_type.explore:Ymethods.survey:yj   -0.46944  0.18602  -2.524 0.011618 *  
+Wipbes_type.policy:Ymethods.survey:yj    -0.31215  0.17105  -1.825 0.068023 .  
+Wipbes_type.retro:Ymethods.survey:yj     -0.31549  0.16487  -1.914 0.055668 .  
+Wipbes_type.target:Ymethods.survey:yj    -0.24868  0.17120  -1.453 0.146343    
+Wipbes_type.explore:Ymethods.workshop:yj  1.59607  0.22992   6.942 3.87e-12 ***
+Wipbes_type.policy:Ymethods.workshop:yj   1.74466  0.23088   7.557 4.13e-14 ***
+Wipbes_type.retro:Ymethods.workshop:yj    1.72805  0.22648   7.630 2.35e-14 ***
+Wipbes_type.target:Ymethods.workshop:yj   1.80882  0.25259   7.161 8.00e-13 ***
+Wipbes_type.policy:wi:yj                 -0.22640  0.22027  -1.028 0.304028    
+Wipbes_type.retro:wi:yj                   0.55789  0.47104   1.184 0.236258    
+Wipbes_type.target:wi:yj                 -0.39301  0.23690  -1.659 0.097122 .  
+---
+Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+
+(Dispersion parameter for poisson family taken to be 1)
+
+        Null deviance: 25205.279    Residual deviance:    49.348
+        Number of Fisher Scoring iterations: 4</code></pre>
+</div>
+</div>
+<p>We can’t assume that the deviance follows the chi-squared distribution for MRCV models (as indicated by Koziol and Bilder, pg. 148). Let’s try out their Anova function to check goodness-of-fit.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb49"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb49-1"><a href="#cb49-1" aria-hidden="true" tabindex="-1"></a><span class="fu">anova</span>(<span class="at">object =</span> q2.fit<span class="fl">.1</span>, <span class="at">model.HA =</span> <span class="st">"saturated"</span>, <span class="at">type =</span> <span class="st">"rs2"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>
+Model comparison statistics for 
+H0 = count ~ -1 + W:Y + wi %in% W:Y + yj %in% W:Y + wi:yj + wi:yj %in% W 
+HA = saturated 
+ 
+Pearson chi-square statistic = 48.65 
+LRT statistic = 49.35 
+
+Second-Order Rao-Scott Adjusted Results: 
+Rao-Scott Pearson chi-square statistic = 30.05, df = 13.29, p = 0.0054 
+Rao-Scott LRT statistic = 30.48, df = 13.29, p = 0.0046 </code></pre>
+</div>
+</div>
+<p>The likelihood ratio test (with the Rao-Scott adjustment) indicates severe lack-of-fit.</p>
+<p>If we look closer at the residuals for this model:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb51"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb51-1"><a href="#cb51-1" aria-hidden="true" tabindex="-1"></a><span class="fu">residuals</span>(q2.fit<span class="fl">.1</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>$std.pearson.res.asymp.var
+                                                                          
+                      methods.art       methods.desktop       methods.game
+ W                    1           0     1               0     1           
+ ipbes_type.explore 1 -0.90        0.90  0.42           -0.42 -0.25       
+                    0  0.90       -0.90 -0.42            0.42  0.25       
+ ipbes_type.policy  1 -3.35        3.35  1.09           -1.09 -1.60       
+                    0  3.35       -3.35 -1.09            1.09  1.60       
+ ipbes_type.retro   1 -1.03        1.03  0.98           -0.98  1.83       
+                    0  1.03       -1.03 -0.98            0.98 -1.83       
+ ipbes_type.target  1  3.95       -3.95 -1.04            1.04  0.69       
+                    0 -3.95        3.95  1.04           -1.04 -0.69       
+                                                                     
+       methods.mapping       methods.model       methods.survey      
+ 0     1               0     1             0     1              0    
+  0.25  0.00            0.00  1.26         -1.26  0.33          -0.33
+ -0.25  0.00            0.00 -1.26          1.26 -0.33           0.33
+  1.60  2.56           -2.56  1.22         -1.22 -0.54           0.54
+ -1.60 -2.56            2.56 -1.22          1.22  0.54          -0.54
+ -1.83  0.04           -0.04 -0.29          0.29  0.79          -0.79
+  1.83 -0.04            0.04  0.29         -0.29 -0.79           0.79
+ -0.69 -0.86            0.86 -1.96          1.96 -1.68           1.68
+  0.69  0.86           -0.86  1.96         -1.96  1.68          -1.68
+                       
+ methods.workshop      
+ 1                0    
+ -1.17             1.17
+  1.17            -1.17
+ -0.94             0.94
+  0.94            -0.94
+ -2.75             2.75
+  2.75            -2.75
+  1.37            -1.37
+ -1.37             1.37</code></pre>
+</div>
+</div>
+<p>We see that the largest-magnitude residuals seem to come from</p>
+<ul>
+<li><p>policy screening / art</p></li>
+<li><p>policy screening / mapping</p></li>
+<li><p>target-seeking / art, and</p></li>
+<li><p>retrospective / workshop</p></li>
+</ul>
+<p>(although I know there are very few retrospective cases, so this last one may be a factor of having low count).</p>
+<p>Let’s compare to the wy-main effects model.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb53"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb53-1"><a href="#cb53-1" aria-hidden="true" tabindex="-1"></a>q2.fit<span class="fl">.2</span> <span class="ot">&lt;-</span> q2.df<span class="fl">.1</span> <span class="sc">|&gt;</span> MRCV<span class="sc">::</span><span class="fu">genloglin</span>(<span class="at">I =</span> q2.colnum<span class="fl">.1</span>[<span class="dv">1</span>], <span class="at">J =</span> q2.colnum<span class="fl">.1</span>[<span class="dv">2</span>], <span class="at">model =</span> <span class="st">"wy.main"</span>, <span class="at">boot =</span> <span class="cn">FALSE</span>)</span>
+<span id="cb53-2"><a href="#cb53-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb53-3"><a href="#cb53-3" aria-hidden="true" tabindex="-1"></a><span class="fu">anova</span>(<span class="at">object =</span> q2.fit<span class="fl">.2</span>, <span class="at">model.HA =</span> <span class="st">"saturated"</span>, <span class="at">type =</span> <span class="st">"rs2"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>
+Model comparison statistics for 
+H0 = wy.main 
+HA = saturated 
+ 
+Pearson chi-square statistic = 46.66 
+LRT statistic = 47.56 
+
+Second-Order Rao-Scott Adjusted Results: 
+Rao-Scott Pearson chi-square statistic = 27.21, df = 11.2, p = 0.0048 
+Rao-Scott LRT statistic = 27.73, df = 11.2, p = 0.004 </code></pre>
+</div>
+</div>
+<p>Somehow, the fit is actually worse for this model than for the w-main effects model.</p>
+<p>If I had time to add scale, I would explore the following hypothesis:</p>
+<blockquote class="blockquote">
+<p>I hypothesize that the 2x2 odds ratios will vary across the IPBES type (as above), and that the effect of the IPBES type items will vary across scales.</p>
+</blockquote>
+<p>But first, I would need to focus on figuring out what’s going on with the IPBES / methods model. Perhaps the consistent lack-of-fit indicates that these 2 variables are not sufficient to explain the patterns we see in the data?</p>
+</section>
+<section id="visualizations-1" class="level3">
+<h3 class="anchored" data-anchor-id="visualizations-1">Visualizations</h3>
+<p><strong>Figure 5.1</strong>: Question 1 (urbanity, scale, exploratory) - Mosaic plot for (USm, SmE)</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb55"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb55-1"><a href="#cb55-1" aria-hidden="true" tabindex="-1"></a>bf.short<span class="fl">.1</span> <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(U, Sm, E, bf.ct<span class="fl">.1</span><span class="sc">$</span>count) <span class="sc">|&gt;</span> <span class="fu">mutate</span>(<span class="at">count =</span> bf.ct.<span class="fl">1.</span>count, <span class="at">.keep =</span> <span class="st">"unused"</span>)</span>
+<span id="cb55-2"><a href="#cb55-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb55-3"><a href="#cb55-3" aria-hidden="true" tabindex="-1"></a>bf.svars<span class="fl">.1</span> <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">"U"</span>, <span class="st">"Sm"</span>, <span class="st">"E"</span>)</span>
+<span id="cb55-4"><a href="#cb55-4" aria-hidden="true" tabindex="-1"></a><span class="co"># vcd::mosaic switches back and forth between horizontal and vertical</span></span>
+<span id="cb55-5"><a href="#cb55-5" aria-hidden="true" tabindex="-1"></a><span class="co"># depending on the order of the contingency table you feed it</span></span>
+<span id="cb55-6"><a href="#cb55-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb55-7"><a href="#cb55-7" aria-hidden="true" tabindex="-1"></a><span class="fu">loglin_mosaic</span>(bf.short<span class="fl">.1</span>, q1.fit<span class="fl">.1</span>, bf.svars<span class="fl">.1</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="CatStat_M2_files/figure-html/unnamed-chunk-19-1.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+<div class="cell-output cell-output-stdout">
+<pre><code>    Sm  1  2  3  4  5  6  7
+U E                        
+0 0     0  4 10  3  2  2  2
+  1     3  9 26 12 11  1  5
+1 0     2  5 17  5  3  4  3
+  1     1  3  7  2  5  2  1</code></pre>
+</div>
+</div>
+<p><strong>Figure 5.2</strong>: Question 1 (urbanity, scale, exploratory) - Mosaic plot for homogeneous association model</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb57"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb57-1"><a href="#cb57-1" aria-hidden="true" tabindex="-1"></a><span class="fu">loglin_mosaic</span>(bf.short<span class="fl">.1</span>, q1.fit<span class="fl">.2</span>, bf.svars<span class="fl">.1</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="CatStat_M2_files/figure-html/unnamed-chunk-20-1.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+<div class="cell-output cell-output-stdout">
+<pre><code>    Sm  1  2  3  4  5  6  7
+U E                        
+0 0     0  4 10  3  2  2  2
+  1     3  9 26 12 11  1  5
+1 0     2  5 17  5  3  4  3
+  1     1  3  7  2  5  2  1</code></pre>
+</div>
+</div>
+</section>
+<section id="discussion-1" class="level3">
+<h3 class="anchored" data-anchor-id="discussion-1">Discussion</h3>
+<p><strong>Mosaic plots for question 1</strong></p>
+<p>We see in Figure 5.1 that the significant residuals for the U — Sm — E model are located at scale level 3 (large landscape/cityscape) and (less severely) level 4 (small country). The (USm, SmE) model fits poorly at specific scale levels, across all values of U and E.</p>
+<p>This lack-of-fit appears to be resolved when we add an association term between U and E. In Figure 5.2, we see that the maximum-magnitude residuals are less than half the maximum residuals in the previous model.</p>
+<p>I think these visuals indicate that the conditional independence (between U and E) model holds for all scale levels beside 3 and 4. It is most important for these 2 scale levels (incidentally the ones with the most cases) that the odds ratio for U and E be different than 1.</p>
+</section>
+<section id="questions-and-next-steps-1" class="level3">
+<h3 class="anchored" data-anchor-id="questions-and-next-steps-1">Questions and next steps</h3>
+<p>I’m pretty confused about the <code>MRCV::genloglin()</code> function. First, while I think I understand how the formulas work, I’m not 100% that I’ve actually internalized the logic. Second, I don’t understand why I’m not seeing goodness-of-fit with any of the models I tried - if the saturated model is the only one that fits, does that mean that I need to add a third variable to explain the variation in the odds ratios? Finally, I still don’t know how to visualize data in tabular format (from the tables package). The developers of that package didn’t seem to supply us with a function to convert tabular objects into data frames, so I really don’t know how to wrangle the data into a format where I can use <code>geom_tile</code> (or, ideally, <code>geom_mosiac</code> from the ggmosaic package).</p>
+<p>I’m also not sure that I’m treating the sparseness of our data correctly. We’ve talked a bit about statistical power, but I could certainly understand the concept better, and I know there’s a lot to learn about how to approach our sparseness (which, as we’ve discussed, is common in ecological data) practically.</p>
+</section>
+<section id="appendix-1" class="level3">
+<h3 class="anchored" data-anchor-id="appendix-1">Appendix</h3>
+<p>Code for this topic is in <code>5_loglin_setup.R</code>. I adapted some of the data wrangling from Topic 4, and the mosaic plotting code from Topic 2. The only thing that’s really new is this helper function for case-to-count format conversion.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb59"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb59-1"><a href="#cb59-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Converts case format to count format</span></span>
+<span id="cb59-2"><a href="#cb59-2" aria-hidden="true" tabindex="-1"></a><span class="co"># bfdata = data in count format (binary or logical)</span></span>
+<span id="cb59-3"><a href="#cb59-3" aria-hidden="true" tabindex="-1"></a><span class="co"># vars = variables that we want to count across. Should be single-choice or mrcv</span></span>
+<span id="cb59-4"><a href="#cb59-4" aria-hidden="true" tabindex="-1"></a><span class="co"># returns data frame in count format with column "count"</span></span>
+<span id="cb59-5"><a href="#cb59-5" aria-hidden="true" tabindex="-1"></a>cases_to_counts <span class="ot">&lt;-</span> <span class="cf">function</span>(bfdata, vars){</span>
+<span id="cb59-6"><a href="#cb59-6" aria-hidden="true" tabindex="-1"></a>  count.table <span class="ot">&lt;-</span> bfdata <span class="sc">|&gt;</span> <span class="fu">select</span>(<span class="fu">starts_with</span>(vars)) <span class="sc">|&gt;</span> <span class="fu">table</span>() <span class="sc">|&gt;</span> </span>
+<span id="cb59-7"><a href="#cb59-7" aria-hidden="true" tabindex="-1"></a>    <span class="fu">as.data.frame</span>() <span class="sc">|&gt;</span> <span class="fu">mutate</span>(<span class="at">count =</span> Freq, <span class="at">.keep =</span> <span class="st">"unused"</span>)</span>
+<span id="cb59-8"><a href="#cb59-8" aria-hidden="true" tabindex="-1"></a>  </span>
+<span id="cb59-9"><a href="#cb59-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">return</span>(count.table)</span>
+<span id="cb59-10"><a href="#cb59-10" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 </section>
 </section>

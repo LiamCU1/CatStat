@@ -45,7 +45,7 @@ bf.item.inds <- find_all_mrcv_item_inds(bf.choice, fields.multi, fields.single)
 Using the Holm adjustment on the p-values, we find 11 statistically significant relationships between variables. We can supplement our view of those relationships by looking at the significant relationships between items from the MI.tests.
 
 | Variable | Variable | Thoughts |
-|-----------|-----------|---------------------------------------------------|
+|--------------|--------------|--------------------------------------------|
 | Region | Scale | In the MRCV test results, the only significant "scale" item is Global. I'd guess the relationship is between the "None" or "international waters" value for region and the global scale. Doesn't seem worth looking into |
 | Region | Ecosystem | The significant items for "eco" in the MRCV test are urban, arid, water bodies, small scale agriculture, grasslands, deep sea, and polar. Deep sea and Polar cases are especially rare in the data, so we can disregard them here. But there does seem to be some kind of relationship between region and ecosystem. Maybe a loglinear test would be interesting here? |
 | SDGs | Ecosystem | The significant cells in the MRCV test are SDG 14 (Life below water) / Urban ecosystems and SDG 15 (life on land) / coastal ecosystems. That seems pretty straightforward, not worth exploring further. |
@@ -112,7 +112,7 @@ fit_explore <- glm(ipbes_type.explore ~ eco.urban + scale.5, family = binomial,
 fit_explore |> tidy()
 ```
 
-We see that the presence of an urban ecosystem in the case decreases the log odds of that case being exploratory by 1.69, increasing the odds by \~5.4. The case operating at the scale of a medium country increases the log odds by \~1, increasing the odds by \~2.9.
+We see that the presence of an urban ecosystem in the case decreases the log odds of that case being exploratory by 1.69, decreasing the odds by \~5.4. The case operating at the scale of a medium country increases the log odds by \~1, increasing the odds by \~2.9.
 
 ### Visualizations
 
@@ -285,4 +285,220 @@ make_selection_table <- function(dat, formulas, compare.name, dist.family = "bin
   return(varselect)
 }
 
+```
+
+## Topic 4: Loglinear regression
+
+### What I did
+
+**Question 1:** Exploratory, urban, scale.max
+
+For this question, I'm using the same (non-MRCV) variables that I tried for my logistic regression - I want to demonstrate using R's base loglinear regression.
+
+Let's pretend we didn't see the results of my model selection process in the last Topic. My hypothesis is that eco.urban and ipbes_type.exploratory are independent (conditional on scale). We know that urban cases in this data set are less likely to be exploratory type than non-urban cases, but I want to see if that relationship holds when we account for scale: perhaps the pattern we see emerges because many urban cases are smaller in scale (e.g. city-scale), and these smaller-scale cases are more likely to be target seeking (and not exploratory) because they're more likely to work with defined actor groups with defined problem frames.
+
+We can represent this model as (U, Sm, E, USm, SmE), in which U = eco.urban, Sm = maximum scale, and E = Exploratory. The independence graph would look like this:
+
+U —— Sm —— E
+
+We could also try the model in which every variable is conditionally independent of every other (USm, SmE, UE), in which the independence graph looks like:
+
+Sm
+
+/ \
+
+U ——— E
+
+If we've limited the data set to only these three variables, then this homogeneous association model is distinguished from the saturated model only by the lack of the three-factor term USmE. When we use the `genloglin` function from MRCV for the next question, I think we'll need to limit the data set in that way to reduce memory requirements (otherwise R might crash because it needs to allocate several thousand gigabytes worth of vector). For parity, I will also limit the variables for this straightforward (base R) loglinear regression.
+
+```{r}
+source("5_loglin_setup.R")
+
+q1.vars <- c("ipbes_type.explore", "eco.urban", "scale.max")
+
+bf.ct.1 <- bf.bin |> select(starts_with(q1.vars)) |> cases_to_counts(q1.vars)
+
+U <- bf.ct.1$eco.urban
+Sm <- bf.ct.1$scale.max
+E <- bf.ct.1$ipbes_type.explore
+
+q1.fit.1 <- glm(count ~ U + Sm + E + U:Sm + Sm:E, 
+                family = poisson, data = bf.ct.1)
+
+q1.1.p <- pchisq(q1.fit.1$deviance, q1.fit.1$df.residual, lower.tail = FALSE)
+
+
+summary(q1.fit.1)
+```
+
+Agresti indicates that it's inappropriate to interpret the main effects parameters when the model includes higher-order parameters (pg. 197), so I'll note the main-effect significance of some items of scale without trying to say what, exactly, that means. For now, I'll just note that the deviance (\~26) is well above the critical value for a chi-squared distribution with df = 7, indicating that this model doesn't fit very well.
+
+Note that the actual count values are often rather small in this data, because the data is being split 7 \* 2 \* 2 ways. That may be part of the reason for the proportionally large standard errors in this model. I'll need to look deeper into strategies for sparse data to tackle questions like this with any real statistical power.
+
+To find where (i.e. in which contingency table cells) the lack of fit originates, my best option is to visualize the residuals (which compare the actual counts in the data to the model's "fitted" count values). See the results below.
+
+Let's see if adding the missing 2-way association term fixes the lack of fit.
+
+```{r}
+
+q1.fit.2 <- glm(count ~ U + Sm + E + U:Sm + Sm:E + U:E, 
+                family = poisson, data = bf.ct.1)
+
+q1.2.p <- pchisq(q1.fit.2$deviance, q1.fit.2$df.residual, lower.tail = FALSE)
+
+
+summary(q1.fit.2)
+```
+
+A deviance of 3.5 with 6 degrees of freedom is well within the critical value. We see that the largest magnitude of the parameters describes the U:E interaction. If I understand correctly, the parameter corresponds to the conditional log odds ratio for U and E at each level of Sm. Within this model, the odds of a case being exploratory decrease by a factor of `1/exp(-1.7054)` \~ 5.5 when the case involves urban ecosystems.
+
+Let's do a likelihood ratio test to compare the fits of our two models
+
+```{r}
+
+# Using the base R "anova" function to compare two models.
+anova(q1.fit.1, q1.fit.2, test = "LRT")
+
+```
+
+We see that the homogeneous association model decreases the deviance by \~ 22.5, which is an extremely significant change.
+
+For fun, let's also see how significant the changes in deviance are if we remove some of the other associations from the homogeneous model.
+
+```{r}
+
+# using the car package's "Anova" function to compare one model to its simpler nested models
+
+car::Anova(q1.fit.2)
+```
+
+Here we see that the likelihood ratios are much smaller when comparing the homogeneous models with models that remove the other 2-way associations (USm and SmE). It appears that the association between eco.urban and ipbes_type.explore is the most important among these 3 variables.
+
+My hypothesis was that eco.urban and ipbes_type.explore are independent, conditional on scale. It appears that this hypothesis is not supported by this data. Instead, it appears that homogeneous association is a better model for these variables, in which the conditional odds ratio between eco.urban and ipbes_type.explore is constant across levels of scale.max, but it is not equal to 1.
+
+**Question 2**: IPBES type, method, scale.max
+
+For my next question, I want to understand the relationship between the IPBES type and the methods. If possible, I want to see if this relationship changes for cases exploring different scales.
+
+This question will require use of the MRCV package's `genloglin` function. I'm going to try to formulate my hypotheses in the language of that function's generic formulas.
+
+Between only IPBES type and methods, I hypothesize that the odds ratios within the 2x2 tables (containing pairwise counts for the items of each variable) that make up the item-response table will vary across the IPBES types. This is the IPBES-main-effects model.
+
+Let's say W is IPBES type (so wi refers to the IPBES type items) and Y is methods (so yj refers to the method items). We can describe this model as a `genloglin` formula like so:
+
+`count ~ -1 + W:Y + wi %in% W:Y + yj %in% W:Y + wi:yj + wi:yj %in% W`
+
+```{r}
+q2.vars.1 <- c("ipbes_type", "methods")
+q2.colnum.1 <- c(4,7)
+
+# Should keep in case format for MRCV package functions
+q2.df.1 <- bf.bin |> select(starts_with(q2.vars.1))
+
+q2.formula.1 <- count ~ -1 + W:Y + wi %in% W:Y + yj %in% W:Y + wi:yj + wi:yj %in% W
+
+q2.fit.1 <- q2.df.1 |> MRCV::genloglin(I = q2.colnum.1[1], J = q2.colnum.1[2], model = q2.formula.1, boot = FALSE)
+
+summary(q2.fit.1)
+```
+
+We can't assume that the deviance follows the chi-squared distribution for MRCV models (as indicated by Koziol and Bilder, pg. 148). Let's try out their Anova function to check goodness-of-fit.
+
+```{r}
+
+anova(object = q2.fit.1, model.HA = "saturated", type = "rs2")
+```
+
+The likelihood ratio test (with the Rao-Scott adjustment) indicates severe lack-of-fit.
+
+If we look closer at the residuals for this model:
+
+```{r}
+residuals(q2.fit.1)
+```
+
+We see that the largest-magnitude residuals seem to come from
+
+- policy screening / art
+
+- policy screening / mapping
+
+- target-seeking / art, and
+
+- retrospective / workshop
+
+(although I know there are very few retrospective cases, so this last one may be a factor of having low count).
+
+Let's compare to the wy-main effects model.
+
+```{r}
+
+q2.fit.2 <- q2.df.1 |> MRCV::genloglin(I = q2.colnum.1[1], J = q2.colnum.1[2], model = "wy.main", boot = FALSE)
+
+anova(object = q2.fit.2, model.HA = "saturated", type = "rs2")
+```
+
+Somehow, the fit is actually worse for this model than for the w-main effects model.
+
+If I had time to add scale, I would explore the following hypothesis:
+
+> I hypothesize that the 2x2 odds ratios will vary across the IPBES type (as above), and that the effect of the IPBES type items will vary across scales.
+
+But first, I would need to focus on figuring out what's going on with the IPBES / methods model. Perhaps the consistent lack-of-fit indicates that these 2 variables are not sufficient to explain the patterns we see in the data?
+
+### Visualizations
+
+**Figure 5.1**: Question 1 (urbanity, scale, exploratory) - Mosaic plot for (USm, SmE)
+
+```{r}
+
+bf.short.1 <- data.frame(U, Sm, E, bf.ct.1$count) |> mutate(count = bf.ct.1.count, .keep = "unused")
+
+bf.svars.1 <- c("U", "Sm", "E")
+# vcd::mosaic switches back and forth between horizontal and vertical
+# depending on the order of the contingency table you feed it
+
+loglin_mosaic(bf.short.1, q1.fit.1, bf.svars.1)
+```
+
+**Figure 5.2**: Question 1 (urbanity, scale, exploratory) - Mosaic plot for homogeneous association model
+
+```{r}
+
+loglin_mosaic(bf.short.1, q1.fit.2, bf.svars.1)
+
+```
+
+### Discussion
+
+**Mosaic plots for question 1**
+
+We see in Figure 5.1 that the significant residuals for the U — Sm — E model are located at scale level 3 (large landscape/cityscape) and (less severely) level 4 (small country). The (USm, SmE) model fits poorly at specific scale levels, across all values of U and E.
+
+This lack-of-fit appears to be resolved when we add an association term between U and E. In Figure 5.2, we see that the maximum-magnitude residuals are less than half the maximum residuals in the previous model.
+
+I think these visuals indicate that the conditional independence (between U and E) model holds for all scale levels beside 3 and 4. It is most important for these 2 scale levels (incidentally the ones with the most cases) that the odds ratio for U and E be different than 1.
+
+### Questions and next steps
+
+I'm pretty confused about the `MRCV::genloglin()` function. First, while I think I understand how the formulas work, I'm not 100% that I've actually internalized the logic. Second, I don't understand why I'm not seeing goodness-of-fit with any of the models I tried - if the saturated model is the only one that fits, does that mean that I need to add a third variable to explain the variation in the odds ratios? Finally, I still don't know how to visualize data in tabular format (from the tables package). The developers of that package didn't seem to supply us with a function to convert tabular objects into data frames, so I really don't know how to wrangle the data into a format where I can use `geom_tile` (or, ideally, `geom_mosiac` from the ggmosaic package).
+
+I'm also not sure that I'm treating the sparseness of our data correctly. We've talked a bit about statistical power, but I could certainly understand the concept better, and I know there's a lot to learn about how to approach our sparseness (which, as we've discussed, is common in ecological data) practically.
+
+### Appendix
+
+Code for this topic is in `5_loglin_setup.R`. I adapted some of the data wrangling from Topic 4, and the mosaic plotting code from Topic 2. The only thing that's really new is this helper function for case-to-count format conversion.
+
+```{r}
+
+# Converts case format to count format
+# bfdata = data in count format (binary or logical)
+# vars = variables that we want to count across. Should be single-choice or mrcv
+# returns data frame in count format with column "count"
+cases_to_counts <- function(bfdata, vars){
+  count.table <- bfdata |> select(starts_with(vars)) |> table() |> 
+    as.data.frame() |> mutate(count = Freq, .keep = "unused")
+  
+  return(count.table)
+}
 ```
