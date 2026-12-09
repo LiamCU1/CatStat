@@ -45,7 +45,7 @@ bf.item.inds <- find_all_mrcv_item_inds(bf.choice, fields.multi, fields.single)
 Using the Holm adjustment on the p-values, we find 11 statistically significant relationships between variables. We can supplement our view of those relationships by looking at the significant relationships between items from the MI.tests.
 
 | Variable | Variable | Thoughts |
-|--------------|--------------|--------------------------------------------|
+|------------------|------------------|------------------------------------|
 | Region | Scale | In the MRCV test results, the only significant "scale" item is Global. I'd guess the relationship is between the "None" or "international waters" value for region and the global scale. Doesn't seem worth looking into |
 | Region | Ecosystem | The significant items for "eco" in the MRCV test are urban, arid, water bodies, small scale agriculture, grasslands, deep sea, and polar. Deep sea and Polar cases are especially rare in the data, so we can disregard them here. But there does seem to be some kind of relationship between region and ecosystem. Maybe a loglinear test would be interesting here? |
 | SDGs | Ecosystem | The significant cells in the MRCV test are SDG 14 (Life below water) / Urban ecosystems and SDG 15 (life on land) / coastal ecosystems. That seems pretty straightforward, not worth exploring further. |
@@ -287,7 +287,7 @@ make_selection_table <- function(dat, formulas, compare.name, dist.family = "bin
 
 ```
 
-## Topic 4: Loglinear regression
+## Topic 5: Loglinear regression
 
 ### What I did
 
@@ -305,7 +305,7 @@ We could also try the model in which every variable is conditionally independent
 
 Sm
 
-/ \
+/ \\\
 
 U ——— E
 
@@ -500,5 +500,242 @@ cases_to_counts <- function(bfdata, vars){
     as.data.frame() |> mutate(count = Freq, .keep = "unused")
   
   return(count.table)
+}
+```
+
+## Topic 6: Joint models and association networks
+
+Joint models allow us to explore correlations between many MRCV items at once. It seems very useful for looking into the kinds of patterns I was interested in during Topic 2, when I tried to use the MRCV package's `MI.test()` to test independence between just one MRCV's items. It also seems a little easier to interpret than the log linear models for MRCV data, for a few reasons:
+
+- It's actually possible to specify explanatory variables
+
+- The size of the parameters is easier to interpret: odds ratios are not the most intuitive measure. Correlation magnitude is a bit easier.
+
+- Especially for Latent Variable Models, the idea of correlation structure being induced by hidden/unobserved explanatory factors feels like a good fit for the way we think about case similarities. In other words, it seems like this method gives us more room to think about potential mechanisms driving the observed patterns.
+
+Association networks \[discuss\]
+
+### What I did
+
+**Joint model**
+
+I'm going to use a joint model to explore the previous topic's question about the relationship between IPBES type and method items. We know that there are certain methods that tend to co-occur (e.g. modelling and mapping, workshops and surveys). I wonder how the abundances of and correlations between those methods might change depending on the IPBES type. For example, we might expect modelling/mapping cases to be more prevalent among pure target-seeking cases, or for the correlation between workshops and art-based methods to be stronger for pure exploratory cases.
+
+A Latent Variable Model[^1] will be good for exploring certain aspects of this question:
+
+[^1]: selected from the options presented in Warton et al. 2015 because the `lavaan` package exists to fit LVMs in R, and I could find no such authoritative library for GLMMs (well-matched to our purposes). An LVM adds "unmeasured predictors" to the explanatory variables we select. These factors induce correlations between the response items. Due to some very cool math, this technique reduces the computation needs significantly, and, from what I can tell, increases the power for relatively small data sets (?)
+
+- How much of the correlation between method items may survive a "change" in IPBES type; how much of the correlation might *not* be explained by IPBES type. This can be estimated by the model's factor loadings, i.e. the fitted coefficients that mediate the interaction between the latent variables and the items.
+
+- Does controlling for the IPBES type explain away any possible structure among the method items; how much of the method items' coocurrence comes about because certain methods "like" the same IPBES type. (This is the inverse of the question above, but maybe easier to answer via ordination)
+
+I'm not sure whether it's necessary to fit multiple models to explore these questions. Perhaps if I asked questions about the mechanisms of interaction between the IPBES type and the methods, I would need to formalize different equations exploring different relationships. Maybe it would be good to do this if I have extra time.
+
+I'll use the `gllvm` package, following its [vignette](https://cran.r-project.org/web/packages/gllvm/vignettes/vignette1.html) about analyzing abundance data.
+
+My goal for now is simply to fit the model and visualize its outputs. So I will not spend very much effort on the structural equation - I will only feed the model the response and explanatory variables. I won't include year as an explanatory variable for this first fit.
+
+In `6_joint_model.R`, I fit a model using the following code:
+
+`fit.joint.2.1 <- gllvm(y = y.method, X = x.1, family = "binomial", num.lv = 1)`
+
+in which `y.method` contains all the method occurences (binary format) except for method.game, and x.1 contains ipbes_type.explore and ipbes_type.target.
+
+I received a warning that variance estimates for some parameters (1-3, depending on RNG) were negative. So I also tried fitting a model with `num.lv = 0` (no latent variables).
+
+For the `num.lv = 0` model, we find `AIC ~ 1104`. For the `num.lv = 1` model, we find `AIC ~ 1116` , with 6 additional degrees of freedom. It appears that adding 1 latent variable to the LVM absolutely no change in the quality-of-fit (the AIC only registering the penalty from adding 6 factor loadings for the 6 methods). We find no evidence of structure among the methods that is not captured by the IPBES type.
+
+I didn't quite understand the results I got from my genloglin model last Topic, so I'm not sure if or how this result resonates. I'd think that if the IPBES type actually explained the associations among the methods, we'd see more definitive results from the loglinear model associating those 2 variables. However, maybe last topic's inconclusive data is rooted in the loglinear model's non-directionality? Even if the associations among the methods were captured by IPBES type, that wouldn't mean that associations among IPBES type would be captured by methods. Especially considering that this joint model didn't consider policy-screening.
+
+Even though the 1 LV model might not be useful, I'd still try to visualize the residual correlations below ... but, well:
+
+```{r}
+source("6_joint_model.R")
+getResidualCor(fit.joint.2.1)
+```
+
+There's not really anything to visualize.
+
+**Association network**
+
+An association network estimates relationships between variables in a data set. In these networks, the nodes corresponds to variables, and the weights of the edges correspond to the strengths/directions of the estimated correlations between the variables.
+
+This approach enables us to explore the independence structure of the data set variables. I'm thinking of this method as especially useful for constructing independence graphs. Perhaps this method could be really useful in co-use with loglinear models - it can help us decide which variables are likely to be conditionally independent (or not). Although that may expose our process to cherry-picking.
+
+It's certainly useful for helping me visualize some of the relationships I've been exploring in the data. The methods for estimating confidence intervals described by Epskamp et al. can also help us determine whether these correlations are likely to be present in the population.
+
+It may be ill-advised, but I want to fit an Ising network on all binary variables. I'd be very interested to see which edges survive the LASSO estimation (which regularizes the network, meaning that lower-magnitude edge-weights will be dropped in the fitting process). It's likely that this will lead to a sparse network, which means that centrality metrics are not likely to be very useful for us. I want to move through the process anyway.
+
+The script I source below estimates a network using Epskamp et al's `bootnet` package, and runs two bootstrap processes to (1) estimate confidence intervals for the edge weights and (2) test stability of the centrality metrics through case-dropping.
+
+```{r}
+library(bootnet)
+source("6_ising_network.R")
+```
+
+### Visualizations
+
+Figure 6.1: Association network. The nodes are variables. The edges between them are sample correlations. Edge weight (thickness) is correlation weight. Red edges are negative sample correlations, blue are positive. I've dropped all nodes that lack non-zero edges.
+
+```{r, fig.height = 15, fig.width = 20}
+
+# This looks weird because I only wanted to plot the nodes with non-zero strength
+
+qgraph::qgraph(weights.nonzero, nodeNames = colnames(weights)[nodes.keep], 
+               layout = "spring", theme = "colorblind")
+```
+
+Figure 6.2: Centrality measures for this network. Strength corresponds to the sum of the absolute weights of the nodes' connections. Expected Influence sums signed weights. Closeness is the inverse of the sum of all shortest paths to all other nodes. Betweenness measures how many shortest pahts (between two other nodes) go through the node in question.
+
+```{r, fig.height = 15, fig.width = 10}
+
+qgraph::centralityPlot(network.fit, include = "all", orderBy = "Strength")
+```
+
+Figure 6.3: Edge weight sample means, bootstrap means, and confidence intervals
+
+```{r, fig.height = 8}
+
+plot(boot.ci, labels = FALSE, order = "sample")
+```
+
+Figure 6.4: Stability of centrality metrics to case dropping (at various percentage sizes of bootstrap samples)
+
+```{r}
+
+plot(boot.stab)
+```
+
+### Discussion
+
+In Figure 6.1, we see a very loose network structure, with quite weak estimated edge strengths between most connected nodes. More than half the nodes were dropped during the LASSO estimation process.
+
+Most of the notably strong estimated correlations are not surprising:
+
+- The very strong negative (sample) correlation between scale levels 3 and 4 is very sensible when one considers that almost all cases pick only one scale item, and levels 3 and 4 are the most common by far. If a case is not scale level 3, it has a very high chance of being scale level 4 because that's the other very common choice.
+
+- The very strong positive correlation between mapping outputs and mapping methods is expected.
+
+- Other methods have suggested a negative correlation between exploratory and target seeking IPBES types. I am still interested in why that might be - why don't we see more cases that are both exploratory and target seeking? It's also interesting that this model estimates independence between urban cases and target seeking - I'm not sure that I believe that the relationship is actually mediated by ipbes_type.exploratory, but it's curious that the edge between urbanity and target seeking didn't survive the estimation process for this model.
+
+- The positive correlation between art-based methods and artist participants is expected. I am very interested in how weak the estimated correlation to "drawing" outputs is for both, though. Could it be the case that most art-based cases are producing things besides drawings?
+
+I haven't seen any indications of this model's estimated relationship between local scale and coastal ecosystems in the other analyses. That edge, along with the other ecosystem connections we see, suggests that it could be worth trying a joint model for ecosystem type abundance in this data set.
+
+I *am* surprised to see no edges between ipbes type items and method items. Given the joint model analysis' failure to find any structure among the methods that's not mediated by IPBES type, I'd expected to see some evidence of that mediation here. I suppose this network model also doesn't find any structure between method items, though. Still, I wonder how it would look different if I fit a network on only the method and IPBES items.
+
+Figure 6.2 doesn't really tell us anything new. Yes, most nodes have sample edge-weights of zero after the regularization. Yes, betweenness isn't meaningful for most nodes since the network isn't fully connected. It's good that I know how to do the plot.
+
+Figure 6.3 is almost unreadable because of how many sample strengths are 0. However, the bootstrap means do suggest that edge weights for our strongest in-sample relationships may correspond to true correlations. To check that the confidence intervals for those nodes does not include zero:
+
+```{r}
+summary(boot.ci) |> select(id, mean, CIlower, CIupper) |> 
+  filter(mean > 1 || mean < -1)
+```
+
+I'd love to figure out how to limit this plot to only the non-zero-strength nodes if we return to this kind of analysis.
+
+Figure 6.4 indicates that the betweeness estimates are not stable at all to case-dropping (even a little). This isn't too surprising since hardly any nodes even had betweenness estimates in our original network model.
+
+> **NOTE**: Inexplicably, the betweenness plot worked before I rendered the HTML page, and no longer works after. The sentences above were written before it stopped working.
+
+Interestingly, the strength also drops below the 0.7 correlation (to the original estimate) threshold when \~12% of cases are dropped. So our strength estimates also aren't stable to case-dropping.
+
+My first instinct says that behavior comes from the very low-magnitude edge weight estimates being lost through the bootstrapping. I'd guess we'd see more stability if we limited the data set to the variables with very strong edge estimates. But then, who's to say the LASSO process wouldn't allow other relatively low-magnitude edges to be retained, creating another source of instability?
+
+I guess this kind of thing is why it's not a great idea to throw an entire data set into a model.
+
+### Questions and next steps
+
+I'm very glad to have an overview of which relationships appear strongest in the sample data. But perhaps a more limited use of the association network model would enable it to approach the kind of questions it's built for?
+
+### Appendix
+
+Joint model code in `6_joint_model.R`
+
+```         
+# Data wrangling
+
+# convert TRUE/FALSE -> 0/1
+bf.bin <- bf.choice |> mutate(across(starts_with(fields.multi), ~ as.numeric(.x)))
+bf.bin.joint1 <- bf.bin |> select(starts_with(c("ipbes_type", "methods"))) |> 
+  drop_na()
+
+
+# set variable matrices
+
+# explanatory variables are exploratory and target-seeking ipbes_type
+
+x.1 <- bf.bin.joint1 |> select(matches(c("ipbes_type.explore", "ipbes_type.target")))
+
+
+# Cutting out methods.game because it's low frequency
+y.method <- bf.bin.joint1 |> select(starts_with("methods") & !matches("methods.game"))
+
+# fit using the gllvm syntax for wide matrices
+
+fit.joint.1 <- gllvm(y = y.method, x = x.1, family = "negative.binomial", num.lv = 2)
+
+# I got negative variance estimates on some (6) parameters, indicating that the model 
+# may not have converged. I'll try again with a different family. Now that I think
+# about it, negative binomial is for counts, isn't it.
+
+fit.joint.2.1 <- gllvm(y = y.method, X = x.1, family = "binomial", num.lv = 1)
+
+fit.joint.2.0 <- gllvm(y = y.method, X = x.1, family = "binomial", num.lv = 0, 
+                       control.start = list(n.init = 10, starting.val = "res"))
+
+# Negative variance on only 3 parameters this time
+
+fit.joint.3 <- gllvm(y = y.method, x = x.1, family = "binomial", num.lv = 2)
+```
+
+Association network code in `6_ising_network.R`
+
+```         
+
+# Flag for whether to load bootstraps from file
+
+bootstraps.saved <- TRUE
+
+# convert TRUE/FALSE -> 0/1
+bf.bin <- bf.choice |> mutate(across(starts_with(fields.multi), ~ as.numeric(.x)))
+
+drop.fields <- c("year", "region", "contributor.role", "decade", "id", "short.title")
+
+# drop non-binary variables and low-occurence items
+lowprop <- 0.05
+low.items <- bf.props |> select(field, item, item.prop) |> filter(item.prop < lowprop) |> 
+  filter(field %in% fields.multi) |> select(!matches("item.prop")) |>
+  mutate(item = paste(field, item, sep = "."), .keep = "none")
+
+bf.bin.net <- bf.bin |> select(!matches(drop.fields) & !matches(low.items$item)) |> drop_na()
+
+
+network.fit <- estimateNetwork(bf.bin.net, default = "IsingFit")
+
+# Subset of nodes with any non-zero edges
+
+weights <- qgraph::getWmat(network.fit)
+nodes.keep <- rowSums(weights != 0) > 0 # nodes with at least one non-zero edge
+weights.nonzero <- weights[nodes.keep, nodes.keep]
+
+p.network <- qgraph::qgraph(weights.nonzero, nodeNames = colnames(weights)[nodes.keep], 
+                            layout = "spring", theme = "colorblind")
+
+
+
+if(!bootstraps.saved){
+  # Bootstrap for edge parameter CIs
+  boot.ci <- bootnet(network.fit, nBoots = 1000)
+  
+  # Bootstrap for centrality measure stability
+  boot.stab <- bootnet(network.fit, nBoots = 1000, type = "case", 
+                       statistics = c("strength", "closeness", "betweenness"))
+  
+  save(boot.ci, boot.stab, file = "6_network_bootstraps.RData")
+  
+}else{
+  load(file = "6_network_bootstraps.RData")
 }
 ```

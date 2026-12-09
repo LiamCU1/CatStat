@@ -205,9 +205,9 @@ Caused by warning in `chisq.test()`:
 <p>Using the Holm adjustment on the p-values, we find 11 statistically significant relationships between variables. We can supplement our view of those relationships by looking at the significant relationships between items from the MI.tests.</p>
 <table class="caption-top table">
 <colgroup>
-<col style="width: 19%">
-<col style="width: 19%">
-<col style="width: 61%">
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 50%">
 </colgroup>
 <thead>
 <tr class="header">
@@ -361,12 +361,12 @@ Attaching package: 'car'</code></pre>
 <pre><code># A tibble: 6 × 10
   Variables formula       model Deviance    df   AIC compare.to dev.diff df.diff
   &lt;chr&gt;     &lt;chr&gt;         &lt;lis&gt;    &lt;dbl&gt; &lt;int&gt; &lt;dbl&gt; &lt;chr&gt;         &lt;dbl&gt;   &lt;int&gt;
-1 U+S5+     ipbes_type.e… &lt;glm&gt;     180.   147  186. U+S5+         0           0
-2 U+S5+R    ipbes_type.e… &lt;glm&gt;     174.   141  192. U+S5+         5.77        6
-3 U+S5+Yr   ipbes_type.e… &lt;glm&gt;     180.   147  186. U+S5+         0           0
-4 U+S5+Art  ipbes_type.e… &lt;glm&gt;     180.   146  188. U+S5+         0.177       1
-5 U+S5+Yth  ipbes_type.e… &lt;glm&gt;     179.   146  187. U+S5+         1.21        1
-6 U+S5+U*S5 ipbes_type.e… &lt;glm&gt;     177.   146  185. U+S5+         3.00        1
+1 U+S5+     ipbes_type.e… &lt;glm&gt;     176.   147  182. U+S5+         0           0
+2 U+S5+R    ipbes_type.e… &lt;glm&gt;     170.   141  188. U+S5+         6.11        6
+3 U+S5+Yr   ipbes_type.e… &lt;glm&gt;     176.   146  184. U+S5+         0.125       1
+4 U+S5+Art  ipbes_type.e… &lt;glm&gt;     176.   146  184. U+S5+         0.333       1
+5 U+S5+Yth  ipbes_type.e… &lt;glm&gt;     175.   146  183. U+S5+         1.15        1
+6 U+S5+U*S5 ipbes_type.e… &lt;glm&gt;     176.   146  184. U+S5+         0.273       1
 # ℹ 1 more variable: p.diff &lt;dbl&gt;</code></pre>
 </div>
 </div>
@@ -572,7 +572,7 @@ Attaching package: 'car'</code></pre>
 <p>U —— Sm —— E</p>
 <p>We could also try the model in which every variable is conditionally independent of every other (USm, SmE, UE), in which the independence graph looks like:</p>
 <p>Sm</p>
-<p>/<br>
+<p>/ \<br>
 </p>
 <p>U ——— E</p>
 <p>If we’ve limited the data set to only these three variables, then this homogeneous association model is distinguished from the saturated model only by the lack of the three-factor term USmE. When we use the <code>genloglin</code> function from MRCV for the next question, I think we’ll need to limit the data set in that way to reduce memory requirements (otherwise R might crash because it needs to allocate several thousand gigabytes worth of vector). For parity, I will also limit the variables for this straightforward (base R) loglinear regression.</p>
@@ -1023,8 +1023,450 @@ U E
 </div>
 </section>
 </section>
+<section id="topic-6-joint-models-and-association-networks" class="level2">
+<h2 class="anchored" data-anchor-id="topic-6-joint-models-and-association-networks">Topic 6: Joint models and association networks</h2>
+<p>Joint models allow us to explore correlations between many MRCV items at once. It seems very useful for looking into the kinds of patterns I was interested in during Topic 2, when I tried to use the MRCV package’s <code>MI.test()</code> to test independence between just one MRCV’s items. It also seems a little easier to interpret than the log linear models for MRCV data, for a few reasons:</p>
+<ul>
+<li><p>It’s actually possible to specify explanatory variables</p></li>
+<li><p>The size of the parameters is easier to interpret: odds ratios are not the most intuitive measure. Correlation magnitude is a bit easier.</p></li>
+<li><p>Especially for Latent Variable Models, the idea of correlation structure being induced by hidden/unobserved explanatory factors feels like a good fit for the way we think about case similarities. In other words, it seems like this method gives us more room to think about potential mechanisms driving the observed patterns.</p></li>
+</ul>
+<p>Association networks [discuss]</p>
+<section id="what-i-did-2" class="level3">
+<h3 class="anchored" data-anchor-id="what-i-did-2">What I did</h3>
+<p><strong>Joint model</strong></p>
+<p>I’m going to use a joint model to explore the previous topic’s question about the relationship between IPBES type and method items. We know that there are certain methods that tend to co-occur (e.g.&nbsp;modelling and mapping, workshops and surveys). I wonder how the abundances of and correlations between those methods might change depending on the IPBES type. For example, we might expect modelling/mapping cases to be more prevalent among pure target-seeking cases, or for the correlation between workshops and art-based methods to be stronger for pure exploratory cases.</p>
+<p>A Latent Variable Model<a href="#fn1" class="footnote-ref" id="fnref1" role="doc-noteref"><sup>1</sup></a> will be good for exploring certain aspects of this question:</p>
+<ul>
+<li><p>How much of the correlation between method items may survive a “change” in IPBES type; how much of the correlation might <em>not</em> be explained by IPBES type. This can be estimated by the model’s factor loadings, i.e.&nbsp;the fitted coefficients that mediate the interaction between the latent variables and the items.</p></li>
+<li><p>Does controlling for the IPBES type explain away any possible structure among the method items; how much of the method items’ coocurrence comes about because certain methods “like” the same IPBES type. (This is the inverse of the question above, but maybe easier to answer via ordination)</p></li>
+</ul>
+<p>I’m not sure whether it’s necessary to fit multiple models to explore these questions. Perhaps if I asked questions about the mechanisms of interaction between the IPBES type and the methods, I would need to formalize different equations exploring different relationships. Maybe it would be good to do this if I have extra time.</p>
+<p>I’ll use the <code>gllvm</code> package, following its <a href="https://cran.r-project.org/web/packages/gllvm/vignettes/vignette1.html">vignette</a> about analyzing abundance data.</p>
+<p>My goal for now is simply to fit the model and visualize its outputs. So I will not spend very much effort on the structural equation - I will only feed the model the response and explanatory variables. I won’t include year as an explanatory variable for this first fit.</p>
+<p>In <code>6_joint_model.R</code>, I fit a model using the following code:</p>
+<p><code>fit.joint.2.1 &lt;- gllvm(y = y.method, X = x.1, family = "binomial", num.lv = 1)</code></p>
+<p>in which <code>y.method</code> contains all the method occurences (binary format) except for method.game, and x.1 contains ipbes_type.explore and ipbes_type.target.</p>
+<p>I received a warning that variance estimates for some parameters (1-3, depending on RNG) were negative. So I also tried fitting a model with <code>num.lv = 0</code> (no latent variables).</p>
+<p>For the <code>num.lv = 0</code> model, we find <code>AIC ~ 1104</code>. For the <code>num.lv = 1</code> model, we find <code>AIC ~ 1116</code> , with 6 additional degrees of freedom. It appears that adding 1 latent variable to the LVM absolutely no change in the quality-of-fit (the AIC only registering the penalty from adding 6 factor loadings for the 6 methods). We find no evidence of structure among the methods that is not captured by the IPBES type.</p>
+<p>I didn’t quite understand the results I got from my genloglin model last Topic, so I’m not sure if or how this result resonates. I’d think that if the IPBES type actually explained the associations among the methods, we’d see more definitive results from the loglinear model associating those 2 variables. However, maybe last topic’s inconclusive data is rooted in the loglinear model’s non-directionality? Even if the associations among the methods were captured by IPBES type, that wouldn’t mean that associations among IPBES type would be captured by methods. Especially considering that this joint model didn’t consider policy-screening.</p>
+<p>Even though the 1 LV model might not be useful, I’d still try to visualize the residual correlations below … but, well:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb60"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb60-1"><a href="#cb60-1" aria-hidden="true" tabindex="-1"></a><span class="fu">source</span>(<span class="st">"6_joint_model.R"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stderr">
+<pre><code>Loading required package: TMB</code></pre>
+</div>
+<div class="cell-output cell-output-stderr">
+<pre><code>
+Attaching package: 'gllvm'</code></pre>
+</div>
+<div class="cell-output cell-output-stderr">
+<pre><code>The following object is masked from 'package:gnm':
 
-</main>
+    se</code></pre>
+</div>
+<div class="cell-output cell-output-stderr">
+<pre><code>The following object is masked from 'package:stats':
+
+    simulate</code></pre>
+</div>
+<div class="cell-output cell-output-stderr">
+<pre><code>Warning in se.gllvm(out): 5 parameter(s) have negative variance estimates
+(lambda x1, lg_phi x2, sigmaLV x2). The model likely has not converged -
+consider re-fitting.</code></pre>
+</div>
+<div class="cell-output cell-output-stderr">
+<pre><code>Warning in se.gllvm(out): 3 parameter(s) have negative variance estimates
+(lambda x2, sigmaLV x1). The model likely has not converged - consider
+re-fitting.</code></pre>
+</div>
+<div class="cell-output cell-output-stderr">
+<pre><code>Warning in se.gllvm(out): 4 parameter(s) have negative variance estimates
+(lambda x2, sigmaLV x2). The model likely has not converged - consider
+re-fitting.</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb68"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb68-1"><a href="#cb68-1" aria-hidden="true" tabindex="-1"></a><span class="fu">getResidualCor</span>(fit.joint.<span class="fl">2.1</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>                 methods.workshop methods.desktop   methods.art methods.mapping
+methods.workshop     1.000000e+00   -5.960458e-12  3.113999e-11   -4.196395e-11
+methods.desktop     -5.960458e-12    1.000000e+00 -9.429207e-12    1.270671e-11
+methods.art          3.113999e-11   -9.429207e-12  1.000000e+00   -6.638529e-11
+methods.mapping     -4.196395e-11    1.270671e-11 -6.638529e-11    1.000000e+00
+methods.model       -4.655664e-11    1.409738e-11 -7.365076e-11    9.925102e-11
+methods.survey       8.682452e-12   -2.629051e-12  1.373529e-11   -1.850954e-11
+                 methods.model methods.survey
+methods.workshop -4.655664e-11   8.682452e-12
+methods.desktop   1.409738e-11  -2.629051e-12
+methods.art      -7.365076e-11   1.373529e-11
+methods.mapping   9.925102e-11  -1.850954e-11
+methods.model     1.000000e+00  -2.053530e-11
+methods.survey   -2.053530e-11   1.000000e+00</code></pre>
+</div>
+</div>
+<p>There’s not really anything to visualize.</p>
+<p><strong>Association network</strong></p>
+<p>An association network estimates relationships between variables in a data set. In these networks, the nodes corresponds to variables, and the weights of the edges correspond to the strengths/directions of the estimated correlations between the variables.</p>
+<p>This approach enables us to explore the independence structure of the data set variables. I’m thinking of this method as especially useful for constructing independence graphs. Perhaps this method could be really useful in co-use with loglinear models - it can help us decide which variables are likely to be conditionally independent (or not). Although that may expose our process to cherry-picking.</p>
+<p>It’s certainly useful for helping me visualize some of the relationships I’ve been exploring in the data. The methods for estimating confidence intervals described by Epskamp et al.&nbsp;can also help us determine whether these correlations are likely to be present in the population.</p>
+<p>It may be ill-advised, but I want to fit an Ising network on all binary variables. I’d be very interested to see which edges survive the LASSO estimation (which regularizes the network, meaning that lower-magnitude edge-weights will be dropped in the fitting process). It’s likely that this will lead to a sparse network, which means that centrality metrics are not likely to be very useful for us. I want to move through the process anyway.</p>
+<p>The script I source below estimates a network using Epskamp et al’s <code>bootnet</code> package, and runs two bootstrap processes to (1) estimate confidence intervals for the edge weights and (2) test stability of the centrality metrics through case-dropping.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb70"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb70-1"><a href="#cb70-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(bootnet)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stderr">
+<pre><code>Registered S3 method overwritten by 'lme4':
+  method           from
+  na.action.merMod car </code></pre>
+</div>
+<div class="cell-output cell-output-stderr">
+<pre><code>This is bootnet 1.9.1</code></pre>
+</div>
+<div class="cell-output cell-output-stderr">
+<pre><code>For questions and issues, please see github.com/SachaEpskamp/bootnet.</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb74"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb74-1"><a href="#cb74-1" aria-hidden="true" tabindex="-1"></a><span class="fu">source</span>(<span class="st">"6_ising_network.R"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stderr">
+<pre><code>Estimating Network. Using package::function:
+  - IsingFit::IsingFit for network computation
+    - Using glmnet::glmnet</code></pre>
+</div>
+<div class="cell-output cell-output-stderr">
+<pre><code>Warning: from glmnet C++ code (error code -87); Convergence for 87th lambda
+value not reached after maxit=100000 iterations; solutions for larger lambdas
+returned</code></pre>
+</div>
+<div class="cell-output cell-output-stdout">
+<pre><code>
+  |                                                                            
+  |                                                                      |   0%
+  |                                                                            
+  |=                                                                     |   2%
+  |                                                                            
+  |==                                                                    |   3%
+  |                                                                            
+  |===                                                                   |   5%
+  |                                                                            
+  |=====                                                                 |   6%
+  |                                                                            
+  |======                                                                |   8%
+  |                                                                            
+  |=======                                                               |  10%
+  |                                                                            
+  |========                                                              |  11%
+  |                                                                            
+  |=========                                                             |  13%
+  |                                                                            
+  |==========                                                            |  15%
+  |                                                                            
+  |===========                                                           |  16%
+  |                                                                            
+  |============                                                          |  18%
+  |                                                                            
+  |==============                                                        |  19%
+  |                                                                            
+  |===============                                                       |  21%
+  |                                                                            
+  |================                                                      |  23%
+  |                                                                            
+  |=================                                                     |  24%
+  |                                                                            
+  |==================                                                    |  26%
+  |                                                                            
+  |===================                                                   |  27%
+  |                                                                            
+  |====================                                                  |  29%
+  |                                                                            
+  |=====================                                                 |  31%
+  |                                                                            
+  |=======================                                               |  32%
+  |                                                                            
+  |========================                                              |  34%
+  |                                                                            
+  |=========================                                             |  35%
+  |                                                                            
+  |==========================                                            |  37%
+  |                                                                            
+  |===========================                                           |  39%
+  |                                                                            
+  |============================                                          |  40%
+  |                                                                            
+  |=============================                                         |  42%
+  |                                                                            
+  |==============================                                        |  44%
+  |                                                                            
+  |================================                                      |  45%
+  |                                                                            
+  |=================================                                     |  47%
+  |                                                                            
+  |==================================                                    |  48%
+  |                                                                            
+  |===================================                                   |  50%
+  |                                                                            
+  |====================================                                  |  52%
+  |                                                                            
+  |=====================================                                 |  53%
+  |                                                                            
+  |======================================                                |  55%
+  |                                                                            
+  |========================================                              |  56%
+  |                                                                            
+  |=========================================                             |  58%
+  |                                                                            
+  |==========================================                            |  60%
+  |                                                                            
+  |===========================================                           |  61%
+  |                                                                            
+  |============================================                          |  63%
+  |                                                                            
+  |=============================================                         |  65%
+  |                                                                            
+  |==============================================                        |  66%
+  |                                                                            
+  |===============================================                       |  68%
+  |                                                                            
+  |=================================================                     |  69%
+  |                                                                            
+  |==================================================                    |  71%
+  |                                                                            
+  |===================================================                   |  73%
+  |                                                                            
+  |====================================================                  |  74%
+  |                                                                            
+  |=====================================================                 |  76%
+  |                                                                            
+  |======================================================                |  77%
+  |                                                                            
+  |=======================================================               |  79%
+  |                                                                            
+  |========================================================              |  81%
+  |                                                                            
+  |==========================================================            |  82%
+  |                                                                            
+  |===========================================================           |  84%
+  |                                                                            
+  |============================================================          |  85%
+  |                                                                            
+  |=============================================================         |  87%
+  |                                                                            
+  |==============================================================        |  89%
+  |                                                                            
+  |===============================================================       |  90%
+  |                                                                            
+  |================================================================      |  92%
+  |                                                                            
+  |=================================================================     |  94%
+  |                                                                            
+  |===================================================================   |  95%
+  |                                                                            
+  |====================================================================  |  97%
+  |                                                                            
+  |===================================================================== |  98%
+  |                                                                            
+  |======================================================================| 100%</code></pre>
+</div>
+</div>
+</section>
+<section id="visualizations-2" class="level3">
+<h3 class="anchored" data-anchor-id="visualizations-2">Visualizations</h3>
+<p>Figure 6.1: Association network. The nodes are variables. The edges between them are sample correlations. Edge weight (thickness) is correlation weight. Red edges are negative sample correlations, blue are positive. I’ve dropped all nodes that lack non-zero edges.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb78"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb78-1"><a href="#cb78-1" aria-hidden="true" tabindex="-1"></a><span class="co"># This looks weird because I only wanted to plot the nodes with non-zero strength</span></span>
+<span id="cb78-2"><a href="#cb78-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb78-3"><a href="#cb78-3" aria-hidden="true" tabindex="-1"></a>qgraph<span class="sc">::</span><span class="fu">qgraph</span>(weights.nonzero, <span class="at">nodeNames =</span> <span class="fu">colnames</span>(weights)[nodes.keep], </span>
+<span id="cb78-4"><a href="#cb78-4" aria-hidden="true" tabindex="-1"></a>               <span class="at">layout =</span> <span class="st">"spring"</span>, <span class="at">theme =</span> <span class="st">"colorblind"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="CatStat_M2_files/figure-html/unnamed-chunk-24-1.png" class="img-fluid figure-img" width="1920"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>Figure 6.2: Centrality measures for this network. Strength corresponds to the sum of the absolute weights of the nodes’ connections. Expected Influence sums signed weights.&nbsp;Closeness is the inverse of the sum of all shortest paths to all other nodes. Betweenness measures how many shortest pahts (between two other nodes) go through the node in question.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb79"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb79-1"><a href="#cb79-1" aria-hidden="true" tabindex="-1"></a>qgraph<span class="sc">::</span><span class="fu">centralityPlot</span>(network.fit, <span class="at">include =</span> <span class="st">"all"</span>, <span class="at">orderBy =</span> <span class="st">"Strength"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stderr">
+<pre><code>Warning: Removed 43 rows containing missing values or values outside the scale range
+(`geom_path()`).</code></pre>
+</div>
+<div class="cell-output cell-output-stderr">
+<pre><code>Warning: Removed 62 rows containing missing values or values outside the scale range
+(`geom_point()`).</code></pre>
+</div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="CatStat_M2_files/figure-html/unnamed-chunk-25-1.png" class="img-fluid figure-img" width="960"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>Figure 6.3: Edge weight sample means, bootstrap means, and confidence intervals</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb82"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb82-1"><a href="#cb82-1" aria-hidden="true" tabindex="-1"></a><span class="fu">plot</span>(boot.ci, <span class="at">labels =</span> <span class="cn">FALSE</span>, <span class="at">order =</span> <span class="st">"sample"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="CatStat_M2_files/figure-html/unnamed-chunk-26-1.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>Figure 6.4: Stability of centrality metrics to case dropping (at various percentage sizes of bootstrap samples)</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb83"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb83-1"><a href="#cb83-1" aria-hidden="true" tabindex="-1"></a><span class="fu">plot</span>(boot.stab)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="CatStat_M2_files/figure-html/unnamed-chunk-27-1.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+</div>
+</section>
+<section id="discussion-2" class="level3">
+<h3 class="anchored" data-anchor-id="discussion-2">Discussion</h3>
+<p>In Figure 6.1, we see a very loose network structure, with quite weak estimated edge strengths between most connected nodes. More than half the nodes were dropped during the LASSO estimation process.</p>
+<p>Most of the notably strong estimated correlations are not surprising:</p>
+<ul>
+<li><p>The very strong negative (sample) correlation between scale levels 3 and 4 is very sensible when one considers that almost all cases pick only one scale item, and levels 3 and 4 are the most common by far. If a case is not scale level 3, it has a very high chance of being scale level 4 because that’s the other very common choice.</p></li>
+<li><p>The very strong positive correlation between mapping outputs and mapping methods is expected.</p></li>
+<li><p>Other methods have suggested a negative correlation between exploratory and target seeking IPBES types. I am still interested in why that might be - why don’t we see more cases that are both exploratory and target seeking? It’s also interesting that this model estimates independence between urban cases and target seeking - I’m not sure that I believe that the relationship is actually mediated by ipbes_type.exploratory, but it’s curious that the edge between urbanity and target seeking didn’t survive the estimation process for this model.</p></li>
+<li><p>The positive correlation between art-based methods and artist participants is expected. I am very interested in how weak the estimated correlation to “drawing” outputs is for both, though. Could it be the case that most art-based cases are producing things besides drawings?</p></li>
+</ul>
+<p>I haven’t seen any indications of this model’s estimated relationship between local scale and coastal ecosystems in the other analyses. That edge, along with the other ecosystem connections we see, suggests that it could be worth trying a joint model for ecosystem type abundance in this data set.</p>
+<p>I <em>am</em> surprised to see no edges between ipbes type items and method items. Given the joint model analysis’ failure to find any structure among the methods that’s not mediated by IPBES type, I’d expected to see some evidence of that mediation here. I suppose this network model also doesn’t find any structure between method items, though. Still, I wonder how it would look different if I fit a network on only the method and IPBES items.</p>
+<p>Figure 6.2 doesn’t really tell us anything new. Yes, most nodes have sample edge-weights of zero after the regularization. Yes, betweenness isn’t meaningful for most nodes since the network isn’t fully connected. It’s good that I know how to do the plot.</p>
+<p>Figure 6.3 is almost unreadable because of how many sample strengths are 0. However, the bootstrap means do suggest that edge weights for our strongest in-sample relationships may correspond to true correlations. To check that the confidence intervals for those nodes does not include zero:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb84"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb84-1"><a href="#cb84-1" aria-hidden="true" tabindex="-1"></a><span class="fu">summary</span>(boot.ci) <span class="sc">|&gt;</span> <span class="fu">select</span>(id, mean, CIlower, CIupper) <span class="sc">|&gt;</span> </span>
+<span id="cb84-2"><a href="#cb84-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(mean <span class="sc">&gt;</span> <span class="dv">1</span> <span class="sc">||</span> mean <span class="sc">&lt;</span> <span class="sc">-</span><span class="dv">1</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stderr">
+<pre><code>Adding missing grouping variables: `type`, `node1`, `node2`</code></pre>
+</div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 70 × 7
+# Groups:   type, node1, node2 [70]
+   type      node1                   node2          id      mean CIlower CIupper
+   &lt;chr&gt;     &lt;chr&gt;                   &lt;chr&gt;          &lt;chr&gt;  &lt;dbl&gt;   &lt;dbl&gt;   &lt;dbl&gt;
+ 1 edge      ipbes_type.explore      "ipbes_type.t… ipbe…  -1.13  -2.18   -0.363
+ 2 edge      methods.art             "participants… meth…   1.78   1.07    2.75 
+ 3 edge      methods.mapping         "outputs.maps" meth…   2.53   1.50    3.38 
+ 4 edge      outputs.poster          "outputs.oral" outp…   1.07   0.197   2.44 
+ 5 edge      scale.3.large-landscape "scale.4.smal… scal…  -3.06  -9.03    1.89 
+ 6 edge      sdgs.14.life-water      "eco.coastal"  sdgs…   1.12   0.322   2.17 
+ 7 intercept eco.croplands           ""             eco.…  -1.41  -2.06   -0.357
+ 8 intercept eco.grass               ""             eco.…  -1.45  -2.45   -0.724
+ 9 intercept eco.mountains           ""             eco.…  -2.00  -2.93   -0.952
+10 intercept eco.remote              ""             eco.… Inf    NaN     NaN    
+# ℹ 60 more rows</code></pre>
+</div>
+</div>
+<p>I’d love to figure out how to limit this plot to only the non-zero-strength nodes if we return to this kind of analysis.</p>
+<p>Figure 6.4 indicates that the betweeness estimates are not stable at all to case-dropping (even a little). This isn’t too surprising since hardly any nodes even had betweenness estimates in our original network model.</p>
+<blockquote class="blockquote">
+<p><strong>NOTE</strong>: Inexplicably, the betweenness plot worked before I rendered the HTML page, and no longer works after. The sentences above were written before it stopped working.</p>
+</blockquote>
+<p>Interestingly, the strength also drops below the 0.7 correlation (to the original estimate) threshold when ~12% of cases are dropped. So our strength estimates also aren’t stable to case-dropping.</p>
+<p>My first instinct says that behavior comes from the very low-magnitude edge weight estimates being lost through the bootstrapping. I’d guess we’d see more stability if we limited the data set to the variables with very strong edge estimates. But then, who’s to say the LASSO process wouldn’t allow other relatively low-magnitude edges to be retained, creating another source of instability?</p>
+<p>I guess this kind of thing is why it’s not a great idea to throw an entire data set into a model.</p>
+</section>
+<section id="questions-and-next-steps-2" class="level3">
+<h3 class="anchored" data-anchor-id="questions-and-next-steps-2">Questions and next steps</h3>
+<p>I’m very glad to have an overview of which relationships appear strongest in the sample data. But perhaps a more limited use of the association network model would enable it to approach the kind of questions it’s built for?</p>
+</section>
+<section id="appendix-2" class="level3">
+<h3 class="anchored" data-anchor-id="appendix-2">Appendix</h3>
+<p>Joint model code in <code>6_joint_model.R</code></p>
+<pre><code># Data wrangling
+
+# convert TRUE/FALSE -&gt; 0/1
+bf.bin &lt;- bf.choice |&gt; mutate(across(starts_with(fields.multi), ~ as.numeric(.x)))
+bf.bin.joint1 &lt;- bf.bin |&gt; select(starts_with(c("ipbes_type", "methods"))) |&gt; 
+  drop_na()
+
+
+# set variable matrices
+
+# explanatory variables are exploratory and target-seeking ipbes_type
+
+x.1 &lt;- bf.bin.joint1 |&gt; select(matches(c("ipbes_type.explore", "ipbes_type.target")))
+
+
+# Cutting out methods.game because it's low frequency
+y.method &lt;- bf.bin.joint1 |&gt; select(starts_with("methods") &amp; !matches("methods.game"))
+
+# fit using the gllvm syntax for wide matrices
+
+fit.joint.1 &lt;- gllvm(y = y.method, x = x.1, family = "negative.binomial", num.lv = 2)
+
+# I got negative variance estimates on some (6) parameters, indicating that the model 
+# may not have converged. I'll try again with a different family. Now that I think
+# about it, negative binomial is for counts, isn't it.
+
+fit.joint.2.1 &lt;- gllvm(y = y.method, X = x.1, family = "binomial", num.lv = 1)
+
+fit.joint.2.0 &lt;- gllvm(y = y.method, X = x.1, family = "binomial", num.lv = 0, 
+                       control.start = list(n.init = 10, starting.val = "res"))
+
+# Negative variance on only 3 parameters this time
+
+fit.joint.3 &lt;- gllvm(y = y.method, x = x.1, family = "binomial", num.lv = 2)</code></pre>
+<p>Association network code in <code>6_ising_network.R</code></p>
+<pre><code>
+# Flag for whether to load bootstraps from file
+
+bootstraps.saved &lt;- TRUE
+
+# convert TRUE/FALSE -&gt; 0/1
+bf.bin &lt;- bf.choice |&gt; mutate(across(starts_with(fields.multi), ~ as.numeric(.x)))
+
+drop.fields &lt;- c("year", "region", "contributor.role", "decade", "id", "short.title")
+
+# drop non-binary variables and low-occurence items
+lowprop &lt;- 0.05
+low.items &lt;- bf.props |&gt; select(field, item, item.prop) |&gt; filter(item.prop &lt; lowprop) |&gt; 
+  filter(field %in% fields.multi) |&gt; select(!matches("item.prop")) |&gt;
+  mutate(item = paste(field, item, sep = "."), .keep = "none")
+
+bf.bin.net &lt;- bf.bin |&gt; select(!matches(drop.fields) &amp; !matches(low.items$item)) |&gt; drop_na()
+
+
+network.fit &lt;- estimateNetwork(bf.bin.net, default = "IsingFit")
+
+# Subset of nodes with any non-zero edges
+
+weights &lt;- qgraph::getWmat(network.fit)
+nodes.keep &lt;- rowSums(weights != 0) &gt; 0 # nodes with at least one non-zero edge
+weights.nonzero &lt;- weights[nodes.keep, nodes.keep]
+
+p.network &lt;- qgraph::qgraph(weights.nonzero, nodeNames = colnames(weights)[nodes.keep], 
+                            layout = "spring", theme = "colorblind")
+
+
+
+if(!bootstraps.saved){
+  # Bootstrap for edge parameter CIs
+  boot.ci &lt;- bootnet(network.fit, nBoots = 1000)
+  
+  # Bootstrap for centrality measure stability
+  boot.stab &lt;- bootnet(network.fit, nBoots = 1000, type = "case", 
+                       statistics = c("strength", "closeness", "betweenness"))
+  
+  save(boot.ci, boot.stab, file = "6_network_bootstraps.RData")
+  
+}else{
+  load(file = "6_network_bootstraps.RData")
+}</code></pre>
+</section>
+</section>
+
+
+<div id="quarto-appendix" class="default"><section id="footnotes" class="footnotes footnotes-end-of-document" role="doc-endnotes"><h2 class="anchored quarto-appendix-heading">Footnotes</h2>
+
+<ol>
+<li id="fn1"><p>selected from the options presented in Warton et al.&nbsp;2015 because the <code>lavaan</code> package exists to fit LVMs in R, and I could find no such authoritative library for GLMMs (well-matched to our purposes). An LVM adds “unmeasured predictors” to the explanatory variables we select. These factors induce correlations between the response items. Due to some very cool math, this technique reduces the computation needs significantly, and, from what I can tell, increases the power for relatively small data sets (?)<a href="#fnref1" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+</ol>
+</section></div></main>
 <!-- /main column -->
 <script id="quarto-html-after-body" type="application/javascript">
   window.document.addEventListener("DOMContentLoaded", function (event) {
